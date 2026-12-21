@@ -1,12 +1,16 @@
-# Estrategia offline (futura; no implementada)
+# Estrategia offline (parcial; no hay sincronización de negocio)
 
-La Fase 01 solo prepara el contrato. No hay cola en navegador ni sincronización offline activa.
+## Disponible hoy
 
-1. Cada escritura idempotente enviada por cliente incluye `Idempotency-Key`; el servidor guarda clave, scope, hash de request y respuesta persistida para reconocer repetición.
-2. Entidades offline-creables aceptan un `clientOperationId` UUID estable único por taller. Una reintento conserva la misma clave.
-3. La UI futura reflejará `pending`, `synced` y `failed`, manteniendo un identificador local de operación.
-4. Los conflictos de edición se detectarán por versión/`updatedAt`; se detiene el overwrite silencioso y se presenta resolución/recarga.
-5. Operaciones financieras no se sincronizan como mutaciones destructivas: se aplican append-only con clave única y transacción; duplicados se rechazan/reconocen y correcciones se expresan con contraasientos. Garantía de no duplicar debe ser probada con PostgreSQL antes de habilitar finanzas offline.
-6. El service worker podrá cachear app shell y assets, pero nunca credenciales, respuestas sensibles ni mutaciones.
+1. El API conserva claves de idempotencia en PostgreSQL con scope por usuario/método/ruta, request digest HMAC y respuesta para reintentos exactos. La ruta de alta de usuario lo usa. No es una cola offline del navegador.
+2. Entidades del modelo incluyen `clientOperationId` único por taller para futuras escrituras idempotentes.
+3. Manifest, iconos y service worker cache-first/fallback del app shell están presentes. El worker excluye `/api/*`, health y solicitudes que no son GET; no guarda credenciales ni respuestas de negocio.
 
-Estado actual: middleware de clave y campos nullable únicos definidos; el motor offline sigue pendiente.
+## Aún pendiente
+
+- Cola local y sincronización `pending`/`synced`/`failed`.
+- Resolución de conflictos por versión/`updatedAt`.
+- Garantías de no duplicar operaciones financieras offline.
+- Verificación manual de instalación PWA y recorrido sin conexión.
+
+No se debe presentar la aplicación como operativa offline: solo hay fallback del shell, no datos ni mutaciones de negocio disponibles sin red.

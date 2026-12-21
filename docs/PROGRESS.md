@@ -1,73 +1,62 @@
 # Progreso — Taller Pro
 
-## Estado actual de Fase 01
+## Estado de Fase 01 · ejecución 2
 
-| Entregable | Estado | Evidencia |
+| Entregable | Estado | Evidencia / límite actual |
 |---|---|---|
-| Inspección y arquitectura | ✅ | [REPO_AUDIT](REPO_AUDIT.md), [ARCHITECTURE](architecture/ARCHITECTURE.md), [ADR-0001](adr/0001-stack-y-estructura.md) |
-| Monorepo/tooling, CI y Compose | 🟡 | `pnpm install --frozen-lockfile`, typecheck, lint y build pasan; Compose y CI definidos pero no ejecutados en este entorno |
-| Prisma schema/client y migración | ⚠️ | `prisma validate` y `prisma generate` pasan; migración versionada, `migrate deploy` terminó con `External error id#0`; no hay PostgreSQL ni Docker local |
-| Bootstrap seed | ⚠️ | Roles, permisos, 12 estados y categorías en `apps/api/prisma/seed.ts`; no pudo correrse contra una base |
-| API base, errores, logging, health e idempotencia | ⚠️ | Implementación en `apps/api/src`, typecheck pasa; health y persistencia requieren PostgreSQL; sin integración DB ejecutada |
-| Auth, sesiones, rate limit, CSRF, RBAC aplicado, gestión de usuarios/auditoría | ⬜ | No implementado |
-| Dashboard, búsqueda, actividad y configuración API | ⬜ | No implementado |
-| UI de login/setup, layout, búsqueda real, dashboard y configuración | ⬜ | No implementado; shell web indica explícitamente que la fundación sigue en progreso |
-| Sistema visual | 🟡 | Tokens Tailwind y shell inicial en `apps/web`; componentes accesibles requeridos aún no existen |
-| PWA app shell | ⚠️ | Manifest, iconos y service worker creados; instalación/offline shell no comprobados en navegador |
-| Pruebas unitarias | ✅ | `pnpm test`: 7/7 pasando (Metric, permisos, Zod, env, calidad visual) |
-| Integración con PostgreSQL y recorrido de aceptación | ⬜ | No ejecutado; no hay servidor DB disponible |
-| E2E | ⚠️ | Smoke test Playwright definido; `pnpm test:e2e` no inicia porque falta Chromium |
-| Fuente maestra Anexo A | 🟡 | El prompt solo incluyó marcador de posición; ver [MASTER_SPEC](MASTER_SPEC.md) |
+| Auditoría y arquitectura | ✅ | [REPO_AUDIT](REPO_AUDIT.md), arquitectura, modelo y ADR existentes; no se repitió la auditoría. |
+| PostgreSQL real de desarrollo | ✅ | PostgreSQL 17.12 embebido en `.local/postgres-dev`, puerto 5432, base `taller_pro`; health check API previamente respondió `database: ok`. |
+| Migración y seed bootstrap | 🟡 | La migración versionada `20261221000000_phase01_foundation` está aplicada por runner SQL loopback; bootstrap se ejecutó dos veces y después se volvió a sembrar con permisos Fase 01. `migrate:local` informó “Already applied”; comparación del catálogo contra una DB limpia sin deriva (columnas, constraints, índices, enums). `prisma migrate deploy/status` nativos no se pudieron verificar localmente: Prisma schema engine no pudo descargarse por TLS. CI sí contiene `migrate deploy` + `migrate status`, pero el workflow remoto no se ejecutó desde esta sesión. |
+| API base/errores/health | ✅ | Health, versionado y 404 comprobados previamente; respuesta de error JSON común, logging con cookies/Authorization redacted. |
+| Auth y propietario inicial | ✅ | Setup de primer propietario, login con errores indistinguibles, contraseña bcrypt, access JWT de corta duración, cookies refresh HttpOnly, refresh rotativo persistido como hash, detección/revocación de reutilización, logout, cambio de contraseña y CLI interactivo. |
+| Controles de auth | ✅ | Validación de Origin (incluye proxy de Vite en entornos no productivos solo desde loopback; producción estricta), doble cookie/header CSRF, rate limit por IP/cuenta y setup, secretos mínimos, auditoría y protección del último propietario. Test PostgreSQL comprueba origen proxy de preview y rechazo de origen ausente/no confiable. |
+| RBAC/usuarios/idempotencia | ✅ | Middleware valida estado actual del usuario y permisos en PostgreSQL; listado/alta/edición/activación, revocación inmediata, cambio obligatorio de contraseña e idempotencia con request HMAC. La gestión es tenant-scoped. |
+| Dashboard/métricas | ✅ | Contadores calculados de órdenes abiertas, ingresos del día según zona horaria del taller y vencidas; estados y últimas recepciones consultados de PostgreSQL. Todas las tarjetas incluyen `Metric<T>`/calidad/fuente; los ceros proceden de conteos reales, no de defaults de UI. |
+| Búsqueda global | 🟡 | Búsqueda real por cliente/equipo/orden y filtros por permisos/taller. Resultados son informativos, no enlazan a pantallas CRUD de fases posteriores que aún no existen. |
+| Actividad y configuración | ✅ | Feed de auditoría legible; ajustes de nombre/moneda/zona horaria transaccionales y auditados. Impuestos/logo no tienen editor; la UI lo declara y no expone acciones ficticias. |
+| UI auth/dashboard/usuarios/settings | ✅ | Flujos es-AR responsive, accesibles, sin pantallas de módulos futuros. Cambio obligatorio de contraseña, carga/errores/vacíos y búsqueda funcional. |
+| PWA/offline | 🟡 | Manifest, iconos y service worker app-shell existen; no se verificó instalación/offline en navegador. No hay sincronización ni cola offline. |
+| Demo seed/purge | ✅ | Idempotentes, producción bloqueada y loopback-only; datos marcados `isDemo`, purge conserva registros referenciados. Se ejecutó seed dos veces y purge sobre PostgreSQL temporal; también se verificó rechazo con `NODE_ENV=production`. |
+| Integración PostgreSQL/auth/RBAC/dashboard/settings/búsqueda | ✅ | `pnpm test`: 13 tests API (incluye PostgreSQL real temporal) + 4 shared + 1 web; cobertura de Origin/CSRF, rate limit, refresh reuse, guard de DB, RBAC, último propietario, aislamiento tenant, auditoría, métricas, búsqueda y settings. Exige `TEST_DATABASE_URL` a la DB administrativa `postgres` y rechaza cualquier `DATABASE_URL` heredado. |
+| E2E Chromium | ✅ | `pnpm test:e2e`: recorrido real sobre DB PostgreSQL temporal: setup, dashboard, búsqueda, alta de usuario, cambio obligatorio de clave, RBAC, desactivación/revocación, actividad, settings y logout mobile; 1 test aprobado. El runner requiere `TEST_DATABASE_URL` en la DB administrativa `postgres`, falla si `DATABASE_URL` está definido, crea/borra DB `taller_e2e_*` aislada; Playwright rechaza conexiones no temporales o fuera del runner. |
+| CI | 🟡 | Workflow contiene migración/status, seed, typecheck, lint, tests, build y E2E con PostgreSQL; no se ejecutó un workflow remoto en GitHub durante esta sesión. |
+| Anexo A | ⚠️ | Solo se recibió el marcador de posición; no se reconstruyó ni inventó contenido. Ver [MASTER_SPEC](MASTER_SPEC.md). |
 
-## Hoja de ruta (fases 01–09)
-| Fase | Alcance | Estado |
-|---|---|---|
-| 01 | Fundación, seguridad, dashboard y configuración | 🟡 En progreso; no cumple DoD |
-| 02 | Clientes, equipos y órdenes | ⬜ Pendiente |
-| 03 | Diagnóstico, presupuestos y reparaciones | ⬜ Pendiente |
-| 04 | Finanzas, caja y movimientos | ⬜ Pendiente |
-| 05 | Inventario y compras | ⬜ Pendiente |
-| 06 | Comunicación y seguimiento | ⬜ Pendiente |
-| 07 | Productividad y técnicos | ⬜ Pendiente |
-| 08 | Informes y analítica | ⬜ Pendiente |
-| 09 | IA e integraciones | ⬜ Pendiente |
+## Verificaciones ejecutadas en esta ejecución
 
-## Decisiones técnicas
-- Stack, comparación relacional, modelo y tradeoffs: [ADR-0001](adr/0001-stack-y-estructura.md).
-- Repositorio original casi vacío; no había legado. No se eliminó ni movió código original.
-- Prisma está configurado con adaptador PostgreSQL/engine client y schema engine JS experimental. La generación funciona; migrar requiere probar una PostgreSQL real (ver ADR).
+- `pnpm typecheck` ✅
+- `pnpm lint` ✅
+- `env -u DATABASE_URL TEST_DATABASE_URL=postgresql://…/postgres pnpm test` ✅ — API 13/13; shared 4/4; web 1/1.
+- `pnpm build` ✅ — API, shared y web.
+- `env -u DATABASE_URL TEST_DATABASE_URL=postgresql://…/postgres pnpm test:e2e` ✅ — 1/1, Chromium empaquetado; el runner crea una DB PostgreSQL temporal aislada.
+- `pnpm db:migrate:local` ✅ — historia local coincide y migration aparece aplicada.
+- `pnpm db:verify:drift` ✅ — catálogo PostgreSQL coincide con la aplicación limpia de la migración.
+- `pnpm seed:bootstrap` ✅ — ejecutado contra PostgreSQL local; no crea usuarios.
+- `prisma migrate deploy` y `prisma migrate status` nativos ⚠️ — intentados previamente; engine externo no descargable desde el sandbox por TLS. No se presentan como verificados localmente.
 
-## Comandos útiles
+## Uso local y guardas
+
 ```bash
-corepack enable pnpm
-cp .env.example .env                  # reemplazar ACCESS_TOKEN_SECRET por secreto local aleatorio
-# con Docker disponible:
-docker compose up -d postgres
-pnpm install
-pnpm --filter @taller-pro/api prisma generate
-pnpm --filter @taller-pro/api prisma migrate deploy
+pnpm db:dev:start
+pnpm db:migrate:local
 pnpm --filter @taller-pro/api seed:bootstrap
 pnpm dev
-pnpm typecheck && pnpm lint && pnpm test && pnpm build
-pnpm test:e2e                           # requiere Chromium de Playwright
+# Primer propietario: setup en UI o CLI interactivo
+pnpm --filter @taller-pro/api create-owner
+
+# Solo PostgreSQL de desarrollo loopback; el opt-in es obligatorio
+ENABLE_DEMO_DATA=1 pnpm demo:seed
+ENABLE_DEMO_DATA=1 pnpm demo:purge
 ```
 
-## Deuda técnica / problemas conocidos
-- No hay autenticación, autorización aplicada, dashboard, búsqueda ni configuración funcional. No usar este estado como aplicación de taller.
-- Migración versionada no aplicada en PostgreSQL. En el sandbox `pnpm ... migrate:deploy` devolvió `External error id#0`; `docker`, `psql` y servidor PostgreSQL no existen.
-- E2E no ejecutado: el runner carece del binario Chromium. Unit tests no son integración.
-- El middleware de idempotencia está preparado, pero no hay rutas de escritura ni pruebas de concurrencia/replay.
-- PWA no tiene cola offline; no se sirve contenido de negocio offline.
-- No se implementó seed demo/purge; la base bootstrap no crea usuarios.
-- Anexo A fuente no suministrado.
+`demo:seed`/`demo:purge` rechazan producción y destinos no-loopback. El seed no fabrica usuarios ni contraseñas. El purge afecta exclusivamente filas `isDemo=true` sin relaciones restantes.
 
-## Próximos pendientes priorizados
-1. Con PostgreSQL y Chromium: comprobar migración limpia, bootstrap seed, probar el server y ejecutar E2E; corregir la cadena `engine = js` si falla.
-2. Auth CLI del primer propietario, login/logout/refresh rotativo, CSRF, rate limit, middleware RBAC y auditoría; integrar contra PostgreSQL.
-3. APIs dashboard `Metric<T>`, catálogos, búsqueda, actividad y configuración con permisos backend.
-4. Tests Supertest/PostgreSQL para auth, permisos, dashboard, idempotencia, búsqueda y auditoría.
-5. UI funcional Fase 01 con componentes accesibles, estados vacíos y flujo de login/dashboard/configuración.
-6. `seed:demo`/purge, flujo E2E aceptación, manual recorrido, revisión DoD y documentación final.
+## Deuda / fuera de alcance aún
 
-## Decisiones que requieren al usuario
-- No hay bloqueo de arquitectura. Para archivar el Anexo A literalmente hace falta el documento fuente real, no incluido en el prompt recibido.
+- El estado nativo Prisma `migrate deploy/status` debe confirmarse en un entorno con acceso al schema engine; CI se configuró para esa comprobación, pero falta evidencia de ejecución remota.
+- La instalación PWA y el comportamiento offline no se comprobaron; no existe sincronización offline.
+- La búsqueda informa coincidencias, pero las páginas de detalle y CRUD de clientes/equipos/órdenes pertenecen a fases posteriores y no se simulan aquí.
+- Configuración fiscal/logo no es editable desde la UI; solo nombre, moneda y zona horaria.
+- No hay datos demo cargados en la base principal; el E2E y la prueba del demo seed/purge usan bases temporales y descartables.
+- Fase 02 y posteriores no iniciadas.
+- Anexo A fuente original no suministrado; se conserva el marcador sin reconstrucción.

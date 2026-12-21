@@ -1,9 +1,17 @@
 node_modules/
 .pnpm-store/
+.local/
+/apps/api/.local/
 dist/
+build/
 coverage/
 playwright-report/
 test-results/
+/uploads/
+**/uploads/
+/postgres-data/
+/postgresql-data/
+.local/postgres-dev/
 .env
 .env.*
 !.env.example
