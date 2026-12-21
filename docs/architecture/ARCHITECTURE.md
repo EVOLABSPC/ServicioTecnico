@@ -37,4 +37,4 @@ docs/{architecture,adr}
 - Indicadores siguen `Metric<T>` y nunca inventan ceros ante falta de fuente.
 - Recharts solo con series basadas en registros persistidos; IA solo tras interfaz `AiProvider` en servidor.
 
-Detalles de selección y tradeoffs en [ADR-0001](../adr/0001-stack-y-estructura.md). Modelo en [DATA_MODEL.md](DATA_MODEL.md). Sin conexión offline todavía; ver [OFFLINE.md](OFFLINE.md).
+Detalles de selección y tradeoffs en [ADR-0001](../adr/0001-stack-y-estructura.md). Modelo en [DATA_MODEL.md](DATA_MODEL.md), tokens UI en [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md). Sin conexión offline todavía; ver [OFFLINE.md](OFFLINE.md).

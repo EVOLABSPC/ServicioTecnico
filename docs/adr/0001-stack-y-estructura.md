@@ -11,7 +11,7 @@ No existe Firebase/Firestore en el repositorio. PostgreSQL relacional ofrece res
 
 ## Criterios / justificación
 - Express: ecosistema maduro, simple de alojar y explícitamente requerido; no se propone alternativa.
-- Prisma: esquema versionado, tipos generados y migraciones explícitas. Producción aplica `migrate deploy`, nunca `db push`.
+- Prisma 6.19: esquema versionado y migraciones explícitas. Se eligió `engineType = "client"` con el adaptador PostgreSQL y el schema engine JS experimental para evitar Rust engine binaries; `prisma validate` y `generate` sí se ejecutan. Riesgo: `migrate deploy` no pudo verificarse aquí (no hay PostgreSQL/Docker y el motor JS devolvió `External error id#0`), por lo que CI y una base real deben confirmar este camino antes de tratarlo como listo. Producción aplica `migrate deploy`, nunca `db push`.
 - pnpm: workspaces y lock único; es el gestor solicitado al no haber otro consolidado.
 - Zod en límites de API y contratos compartidos para evitar divergencia cliente/servidor.
 - Recharts solo para consultas reales; Metric distingue calidad y procedencia.
