@@ -211,10 +211,18 @@ construirán las capacidades en la Fase 1.
 
 ### 6.3 Datos que el usuario debe completar (§19)
 
-- [ ] Máquina de referencia (CPU / RAM / GPU / Windows build).
-- [ ] Inventario de mandos (modelo, revisión, ¿falla conocida?).
-- [ ] Nombre del taller y del técnico para los informes.
-- [x] ¿Puede Arena compilar para Windows? → **No** (ver §3.2).
+Estado vivo en `docs/project-inputs.md`.
+
+- [ ] Máquina de referencia (CPU / RAM / GPU / Windows build) — **pendiente**.
+- [ ] Inventario de mandos (modelo, revisión, ¿falla conocida?) — **pendiente**.
+- [ ] Nombre del taller y del técnico para los informes — **pendiente**.
+- [x] ¿Puede Arena compilar para Windows? → **No**, confirmado por el usuario el 2026-12-21
+      (ver §3.2).
+
+**Consecuencia formal**: al no compilar Arena para Windows, el estado máximo que este agente puede
+declarar sobre código Rust es **PC** ("Pendiente de compilación y ejecución en Windows"), y el gate
+automático real de Rust pasa a ser el CI de GitHub Actions o el equipo Windows del taller. Ningún
+cambio de Rust de esta fase puede darse por verificado hasta esa ejecución.
 
 ## 7. Métricas de rendimiento medidas
 

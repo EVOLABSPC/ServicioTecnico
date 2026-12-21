@@ -35,6 +35,7 @@ pruebas guiadas, evidencia verificable, informes y comparación antes/después d
 | [`docs/architecture/adr/`](docs/architecture/adr/) | Decisiones de arquitectura registradas (ADR). |
 | [`docs/architecture/spikes/`](docs/architecture/spikes/) | Incógnitas técnicas resueltas o pendientes. |
 | [`docs/progress/PROGRESS.md`](docs/progress/PROGRESS.md) | Estado por fases. |
+| [`docs/project-inputs.md`](docs/project-inputs.md) | Datos del proyecto aportados por el usuario (§19) y qué bloquea cada dato ausente. |
 | [`data/compat/registry.toml`](data/compat/registry.toml) | Registro de compatibilidad honesto por VID/PID. |
 | [`docs/validation/matrix.md`](docs/validation/matrix.md) | Matriz de validación física. |
 

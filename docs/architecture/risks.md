@@ -27,7 +27,7 @@ Leyenda de estado: **Abierto** · **Mitigado (diseño)** · **Mitigado (implemen
 | 17 | Dispositivo sin número de serie | Identidad no garantizable entre sesiones | Aviso explícito en UI e informe + asociación manual al historial | Mitigado (diseño) |
 | 18 | Instalador sin firma de código | SmartScreen advierte | Documentar como pendiente de certificado; no ocultar el aviso | Abierto (Fase 8) |
 | 19 | Clones que declaran VID/PID de marca | Afirmación falsa de autenticidad | "Identificado por VID/PID, no verificado como original"; nunca afirmar autenticidad | Mitigado (regla de producto) |
-| 20 | *(nuevo, Fase 0)* El entorno del agente no compila Rust ni accede a crates.io | Código Rust entregado sin verificación | Se declara explícitamente en el informe; CI en `windows-latest` es el gate; los crates puros se pueden compilar en cualquier máquina con toolchain | Abierto (Fase 0) |
+| 20 | *(nuevo, Fase 0)* **Confirmado por el usuario:** el entorno del agente no compila para Windows (ni Rust/crates.io) | Código Rust entregado sin verificación | Se declara explícitamente en el informe; CI en `windows-latest` es el gate; los crates puros se pueden compilar en cualquier máquina con toolchain | Abierto (Fase 0) |
 | 21 | *(nuevo, Fase 0)* Versiones exactas de `windows`/`hidapi`/`ts-rs` no verificadas (sin red al registro) | Errores de compilación en el primer CI | API usada de forma conservadora; una sola función Win32 aislada; el informe indica exactamente qué revisar si falla | Abierto (Fase 0) |
 | 22 | *(nuevo, Fase 0)* Tipos TS generados escritos a mano en esta fase | Deriva silenciosa | `xtask gen-types --check` en CI regenera y compara; si difiere, el comando indica exactamente que hay que regenerar y commitear | Mitigado (proceso) |
 

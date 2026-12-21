@@ -62,14 +62,22 @@ Nada de lo no ejecutado se ha marcado como probado (R5).
 
 ## Acuerdos pendientes con el usuario
 
-Del §19 de la especificación, siguen sin completar:
+Detalle y consecuencias en `docs/project-inputs.md`.
 
-- [ ] Máquina de referencia (CPU / RAM / GPU) — necesaria para medir §13.
-- [ ] Inventario de mandos físicos (modelo, revisión, falla conocida) — necesario para las fases
-      1 y 3–5.
-- [ ] Nombre del taller y del técnico para los informes.
-- [x] ¿Puede Arena compilar para Windows? → **No** (comprobado: sin toolchain y sin acceso al
-      registro de crates).
+- [ ] Máquina de referencia (CPU / RAM / GPU / build de Windows 11) — **pendiente**; bloquea las
+      mediciones de §13 y el cierre de la Fase 8.
+- [ ] Inventario de mandos físicos (modelo, revisión, falla conocida) — **pendiente**; determina
+      qué adaptadores se escriben en la Fase 1 (sin mando físico, DS3 y Switch Pro se quedan en
+      `detected`).
+- [ ] Nombre del taller y del técnico para los informes — **pendiente**; sin firma no se puede
+      promocionar ningún dispositivo a `implemented`.
+- [x] ¿Puede Arena compilar para Windows? → **No** (confirmado por el usuario el 2026-12-21 y
+      verificado: sin toolchain Rust y sin acceso al registro de crates).
+
+**Regla operativa derivada** (aplica a todas las fases): el agente nunca declara código Rust como
+"Implementado y probado automáticamente"; el estado máximo es "Pendiente de compilación y ejecución
+en Windows". El gate automático real de Rust lo ejecuta GitHub Actions (`windows-latest`) o el
+equipo Windows del taller.
 
 ## Cómo se actualiza este documento
 
