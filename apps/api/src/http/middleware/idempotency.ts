@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import type { RequestHandler } from 'express';
 import { Prisma, type PrismaClient } from '@prisma/client';
 import { HttpError } from '../errors.js';
@@ -6,14 +6,15 @@ import { HttpError } from '../errors.js';
 const KEY_PATTERN = /^[A-Za-z0-9._:-]{8,128}$/;
 
 /** Persistent JSON-response idempotency guard for mutation routes. */
-export const idempotencyKey = (database: PrismaClient): RequestHandler => async (request, response, next) => {
+export const idempotencyKey = (database: PrismaClient, secret: string): RequestHandler => async (request, response, next) => {
   const key = request.get('Idempotency-Key');
   if (!key || !KEY_PATTERN.test(key)) {
     next(new HttpError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Se requiere una clave Idempotency-Key válida.'));
     return;
   }
-  const scope = `${request.method}:${request.baseUrl}${request.path}:${request.ip ?? 'unknown'}`;
-  const requestHash = createHash('sha256').update(JSON.stringify(request.body ?? null)).digest('hex');
+  const principal = request.auth?.userId ?? request.ip ?? 'anonymous';
+  const scope = `${principal}:${request.method}:${request.baseUrl}${request.path}`;
+  const requestHash = createHmac('sha256', secret).update(JSON.stringify(request.body ?? null)).digest('hex');
   try {
     let record;
     try {

@@ -6,6 +6,7 @@ export const PERMISSIONS = [
   'catalogs:read', 'catalogs:manage',
   'users:read', 'users:manage',
   'workshop:read', 'workshop:update',
+  'settings:read', 'settings:update',
   'audit:read',
   'inventory:read', 'inventory:manage',
   'finance:read', 'finance:manage',
