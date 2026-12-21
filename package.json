@@ -6,19 +6,31 @@
   "packageManager": "pnpm@10.34.1",
   "scripts": {
     "install:check": "pnpm install --frozen-lockfile",
-    "dev": "pnpm --parallel --filter @taller-pro/api --filter @taller-pro/web dev",
+    "dev": "pnpm --filter @taller-pro/shared build && pnpm --parallel --filter @taller-pro/api --filter @taller-pro/web dev",
     "build": "pnpm --filter @taller-pro/api prisma:generate && pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm --filter @taller-pro/api prisma:generate && pnpm -r typecheck",
-    "test": "pnpm -r test",
-    "test:e2e": "pnpm --filter @taller-pro/web test:e2e",
-    "prisma": "pnpm --filter @taller-pro/api prisma"
+    "test": "pnpm --filter @taller-pro/shared build && pnpm -r test",
+    "test:e2e": "pnpm --filter @taller-pro/api exec tsx test/e2e-runner.ts",
+    "prisma": "pnpm --filter @taller-pro/api prisma",
+    "db:dev:start": "pnpm --filter @taller-pro/api exec tsx ../../scripts/db-dev-start.ts",
+    "db:migrate:local": "pnpm --filter @taller-pro/api migrate:local",
+    "db:verify:drift": "pnpm --filter @taller-pro/api verify:drift",
+    "demo:seed": "pnpm --filter @taller-pro/api demo:seed",
+    "demo:purge": "pnpm --filter @taller-pro/api demo:purge"
   },
   "pnpm": {
-    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "esbuild", "prisma"]
+    "onlyBuiltDependencies": [
+      "@prisma/client",
+      "@prisma/engines",
+      "esbuild",
+      "prisma"
+    ]
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",
+    "dotenv": "^16.6.1",
+    "embedded-postgres": "17.12.0-beta.19",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^16.5.0",
