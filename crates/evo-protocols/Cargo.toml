@@ -1,0 +1,12 @@
+[package]
+name = "evo-protocols"
+description = "EVO CONTROLLER LAB — adaptadores de protocolo puros (bytes → estado, comando → bytes)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+evo-core.workspace = true

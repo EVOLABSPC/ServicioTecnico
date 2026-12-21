@@ -1,0 +1,12 @@
+[package]
+name = "evo-storage"
+description = "EVO CONTROLLER LAB — persistencia local SQLite, migraciones y repositorios"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+evo-core.workspace = true

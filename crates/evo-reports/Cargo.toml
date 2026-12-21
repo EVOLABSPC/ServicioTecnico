@@ -1,0 +1,12 @@
+[package]
+name = "evo-reports"
+description = "EVO CONTROLLER LAB — modelo de informe, PDF y comparación antes/después"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+evo-core.workspace = true

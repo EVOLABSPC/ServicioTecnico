@@ -1,0 +1,18 @@
+[package]
+name = "evo-local-api"
+description = "EVO CONTROLLER LAB — contrato futuro de API local (sin servidor en v1)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[features]
+default = []
+# La API local NO se implementa en v1 (§12). El flag existe para que el código
+# dependiente pueda compilarse de forma condicional en el futuro.
+local-api = []
+
+[dependencies]
+evo-core.workspace = true

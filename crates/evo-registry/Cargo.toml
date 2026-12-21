@@ -1,0 +1,15 @@
+[package]
+name = "evo-registry"
+description = "EVO CONTROLLER LAB — registro de compatibilidad (data/compat/registry.toml) y resolución de dispositivos"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+evo-core.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+toml.workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "evo-testkit"
+description = "EVO CONTROLLER LAB — fixtures reales, generadores sintéticos y utilidades de prueba (SOLO dev-dependency)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+# R3: este crate solo puede aparecer como dev-dependency. `cargo run -p xtask --
+# check-no-testkit` (y el paso equivalente de CI) falla si entra en las
+# dependencias normales de cualquier binario o librería de producción.
+[dependencies]
+evo-core.workspace = true

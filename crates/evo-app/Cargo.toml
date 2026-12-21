@@ -1,0 +1,12 @@
+[package]
+name = "evo-app"
+description = "EVO CONTROLLER LAB — composición y casos de uso (única capa invocada por Tauri)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+evo-core.workspace = true

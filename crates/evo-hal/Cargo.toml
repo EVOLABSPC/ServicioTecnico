@@ -1,0 +1,23 @@
+[package]
+name = "evo-hal"
+description = "EVO CONTROLLER LAB — HAL de Windows: HID, XInput, PnP, hotplug, lectura (único crate con unsafe)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+evo-core.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# Solo API Win32 documentada. La lista de features es deliberadamente corta:
+# si una fase futura necesita más, se añade aquí y se revisa en el ADR-0001.
+windows = { workspace = true, features = [
+  "Win32_Foundation",
+  "Win32_Storage_FileSystem",
+  "Win32_Security",
+  "Win32_Devices_HumanInterfaceDevice",
+] }
