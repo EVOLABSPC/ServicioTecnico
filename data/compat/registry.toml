@@ -14,10 +14,15 @@
 #                       evidencia física todavía.
 #   unsupported         Se reconoce pero esta versión no lo soporta (p. ej. Bluetooth).
 #
-# ESTADO REAL EN LA FASE 0: no existe ningún adaptador todavía (evo-protocols está
-# vacío), por lo que NINGUNA entrada puede ser `pending_validation` ni `implemented`.
-# Todas las entradas están en `detected` (identificables por VID/PID) o
-# `unsupported` (Bluetooth / accesorios fuera de alcance).
+# ESTADO REAL TRAS LA FASE 1A: existen decodificadores de lectura escritos desde
+# documentación para DS4, DualSense y XInput (evo-protocols) y un adaptador guiado
+# por descriptor para HID genérico, pero NINGUNO se ha validado con un mando físico
+# en este repositorio. Por eso:
+#   - esas entradas están en `pending_validation` y declaran su `adapter`;
+#   - las familias sin decodificador (DS3, Switch Pro, Joy-Con, Edge) siguen en
+#     `detected` o `unsupported`;
+#   - NINGUNA entrada puede estar en `implemented`: eso exige evidencia humana
+#     fechada y firmada, y ninguna existe todavía.
 #
 # AVISO SOBRE LOS VID/PID: los valores de abajo son LAS SEMILLAS de la
 # especificación (§3) y están SIN VERIFICAR con hardware real. Se confirman con
@@ -56,9 +61,10 @@ model = "DualShock 4 (v1)"
 vid = 0x054C
 pid = 0x05C4
 family = "ds4"
+adapter = "ds4"
 connection = ["usb", "bluetooth"]
-status = "detected"
-notes = "Semilla sin verificar. Adaptador DS4 previsto en la Fase 1 (lectura) y Fase 5 (salida)."
+status = "pending_validation"
+notes = "Semilla sin verificar. Lectura DS4 implementada en la Fase 1A (solo con datos sintéticos); salida prevista para la Fase 5."
 
 [[device]]
 id = "sony-dualshock-4-v2"
@@ -67,8 +73,9 @@ model = "DualShock 4 (v2)"
 vid = 0x054C
 pid = 0x09CC
 family = "ds4"
+adapter = "ds4"
 connection = ["usb", "bluetooth"]
-status = "detected"
+status = "pending_validation"
 notes = "Semilla sin verificar. Mismo adaptador que la v1; confirmar diferencias con capturas reales."
 
 [[device]]
@@ -94,11 +101,13 @@ model = "DualSense"
 vid = 0x054C
 pid = 0x0CE6
 family = "dualsense"
+adapter = "dualsense"
 connection = ["usb", "bluetooth"]
-status = "detected"
+status = "pending_validation"
 notes = """
-Semilla sin verificar. Adaptador DualSense previsto en Fase 1/Fase 5. Los gatillos
-adaptativos y el rumble de gatillo NO se prometen hasta tener evidencia física.
+Semilla sin verificar. Lectura DualSense implementada en la Fase 1A (solo con datos
+sintéticos); salida prevista para la Fase 5. Los gatillos adaptativos y el rumble de
+gatillo NO se prometen hasta tener evidencia física.
 """
 
 [[device]]
@@ -126,8 +135,9 @@ model = "Xbox 360 Controller (con cable)"
 vid = 0x045E
 pid = 0x028E
 family = "xinput"
+adapter = "xinput"
 connection = ["usb"]
-status = "detected"
+status = "pending_validation"
 notes = """
 Semilla sin verificar. Se lee por XInput (que no expone VID/PID): la identificación
 por VID/PID depende del spike S2. Fallback previsto: "XInput slot N" sin VID/PID,
@@ -141,8 +151,9 @@ model = "Xbox One Controller (modelo 1697)"
 vid = 0x045E
 pid = 0x02D1
 family = "xinput"
+adapter = "xinput"
 connection = ["usb", "bluetooth"]
-status = "detected"
+status = "pending_validation"
 notes = "Semilla sin verificar. Por XInput: gatillos de 8 bits y sin botón Guide (limitación del canal, no del mando)."
 
 [[device]]
@@ -152,8 +163,9 @@ model = "Xbox One Controller (modelo 1698)"
 vid = 0x045E
 pid = 0x02DD
 family = "xinput"
+adapter = "xinput"
 connection = ["usb", "bluetooth"]
-status = "detected"
+status = "pending_validation"
 notes = "Semilla sin verificar."
 
 [[device]]
@@ -163,8 +175,9 @@ model = "Xbox One S Controller"
 vid = 0x045E
 pid = 0x02EA
 family = "xinput"
+adapter = "xinput"
 connection = ["usb", "bluetooth"]
-status = "detected"
+status = "pending_validation"
 notes = "Semilla sin verificar."
 
 [[device]]
@@ -174,8 +187,9 @@ model = "Xbox Series X|S Controller"
 vid = 0x045E
 pid = 0x0B12
 family = "xinput"
+adapter = "xinput"
 connection = ["usb", "bluetooth"]
-status = "detected"
+status = "pending_validation"
 notes = """
 Semilla sin verificar. El botón Share solo existe por HID, no por XInput: si se
 confirma, se leerá por la interfaz HID y se declarará como capacidad del canal.
