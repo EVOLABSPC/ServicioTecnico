@@ -81,6 +81,17 @@ jobs:
         run: cargo test --workspace --all-targets
 
       # --- Gates del repositorio -------------------------------------------
+      # La especificación maestra es la fuente de verdad: se comprueba que el
+      # documento versionado conserva todas sus anclas (secciones, R1-R15,
+      # módulos, fases, riesgos y afirmaciones críticas).
+      - name: Integridad de la especificación maestra
+        run: python tools/docs/check_spec_integrity.py
+
+      # R3: ninguna fixture de hardware sin procedencia, y ningún dato sintético
+      # disfrazado de captura real.
+      - name: Procedencia de fixtures de hardware
+        run: python tools/docs/check_fixtures.py
+
       - name: check-compat (registro y evidencia física)
         run: cargo run -p xtask -- check-compat
 

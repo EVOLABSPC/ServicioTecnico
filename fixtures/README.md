@@ -24,6 +24,17 @@ generación, sistema). Añade junto a él un `meta.json` con:
 }
 ```
 
+### Chequeo automático
+
+```bash
+python tools/docs/check_fixtures.py   # también se ejecuta en CI
+```
+
+Valida: `meta.json` presente y completo en cada directorio con volcados, ausencia de
+`synthetic: true`, JSON válido y límite de 5 MB por fichero. Hoy informa de que no hay
+ninguna fixture, que es el estado **real**: no se ha podido ejecutar `evo-probe` contra
+hardware (ver `docs/progress/phase-1a-report.md` §7).
+
 ## `captures/`
 
 Grabaciones de reportes reales de `evo-capture` (Fase 1) en
@@ -33,5 +44,8 @@ Grabaciones de reportes reales de `evo-capture` (Fase 1) en
 
 - Solo `evo-testkit` (dev-dependency) lee estas fixtures. Nunca el producto.
 - Una fixture sin `meta.json` se considera inválida y debe borrarse o completarse.
+- **Datos sintéticos: nunca aquí.** Los buffers inventados para las pruebas unitarias viven
+  en el código de cada crate y van etiquetados como sintéticos en el comentario. Un JSON con
+  `"synthetic": true` dentro de `fixtures/` hace fallar el chequeo.
 - Los ficheros de más de 5 MB se archivan fuera del repositorio (documentar la
   ubicación en `docs/progress/PROGRESS.md`).
