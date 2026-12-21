@@ -1,0 +1,13 @@
+[package]
+name = "evo-capture"
+description = "EVO CONTROLLER LAB — grabación de reportes reales con metadatos de procedencia (fixtures)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true

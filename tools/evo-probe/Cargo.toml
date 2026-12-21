@@ -1,0 +1,19 @@
+[package]
+name = "evo-probe"
+description = "EVO CONTROLLER LAB — volcado JSON de dispositivos HID reales (list, descriptor, monitor)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+# Herramienta de campo: puede usar evo-hal directamente. La prohibición de §4.2
+# (la UI nunca habla con evo-hal) aplica a la interfaz, no a las herramientas.
+anyhow.workspace = true
+clap.workspace = true
+evo-hal.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+hidapi.workspace = true
