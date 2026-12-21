@@ -14,6 +14,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "migrate:local": "tsx prisma/migrate-local.ts",
     "verify:drift": "tsx prisma/verify-drift.ts",
+    "verify:migrations:native": "tsx prisma/verify-migrations-native.ts",
     "seed:bootstrap": "tsx prisma/seed.ts",
     "demo:seed": "tsx prisma/demo-data.ts seed",
     "demo:purge": "tsx prisma/demo-data.ts purge",

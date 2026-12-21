@@ -16,6 +16,7 @@
     "db:dev:start": "pnpm --filter @taller-pro/api exec tsx ../../scripts/db-dev-start.ts",
     "db:migrate:local": "pnpm --filter @taller-pro/api migrate:local",
     "db:verify:drift": "pnpm --filter @taller-pro/api verify:drift",
+    "verify:migrations:native": "pnpm --filter @taller-pro/api verify:migrations:native",
     "demo:seed": "pnpm --filter @taller-pro/api demo:seed",
     "demo:purge": "pnpm --filter @taller-pro/api demo:purge"
   },

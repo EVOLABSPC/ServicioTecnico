@@ -30,7 +30,6 @@ try {
       "applied_steps_count" INTEGER NOT NULL DEFAULT 0
     )
   `);
-  await client.query('CREATE INDEX IF NOT EXISTS "_prisma_migrations_rolled_back_at_idx" ON "_prisma_migrations"("rolled_back_at")');
   const names = (await readdir(migrationsDir, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory())
     .map((entry) => entry.name)
