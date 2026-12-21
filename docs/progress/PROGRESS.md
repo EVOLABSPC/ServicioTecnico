@@ -1,13 +1,14 @@
 # PROGRESS — estado del proyecto
 
-Última actualización: **2026-12-21** (Fase 0 completada, pendiente de aprobación).
+Última actualización: **2026-12-21** (Fase 0 aprobada; Fase 1A ejecutada y entregada para revisión).
 
 ## Resumen
 
 | Fase | Estado | Informe |
 | --- | --- | --- |
-| 0 — Inspección, arquitectura, estructura y decisiones | **Ejecutada. Gate automático parcial** (ver limitación de entorno) — **esperando aprobación** | `docs/progress/phase-0-report.md` |
-| 1 — Motor nativo de detección USB y lectura real | No iniciada | — |
+| 0 — Inspección, arquitectura, estructura y decisiones | **Aprobada por el usuario** (gate automático parcial: Rust pendiente de compilación) | `docs/progress/phase-0-report.md` |
+| 1A — `evo-core`, `evo-signal`, `evo-protocols` (lectura), `evo-registry` | **Ejecutada. Pendiente de compilación y pruebas en Windows** | `docs/progress/phase-1a-report.md` |
+| 1B — `evo-hal` Windows, enumeración, hotplug, hilo de lectura | **No iniciada** (prohibida en esta entrega) | — |
 | 2 — Interfaz principal y Live Tester | No iniciada | — |
 | 3 — Analog Lab y diagnóstico de drift | No iniciada | — |
 | 4 — Button Lab y Trigger Lab | No iniciada | — |
@@ -32,13 +33,27 @@
 | Frontend (tokens, i18n, IPC tipado, ventana) | **Implementado y probado automáticamente** (typecheck, lint, 10 tests, build) |
 | Tipos TS generados + comprobación de deriva | Escritos a mano en esta fase; CI los regenera y compara |
 | CI windows-latest | Implementado (no ejecutado: requiere GitHub Actions) |
-| 6 ADR | Implementado |
+| 7 ADR (0001–0007) | Implementado |
 | 6 informes de spike | 4 decididos por documentación/sin hardware, 2 pendientes de ejecución humana (S1, S2 + verificación de S3–S6) |
 | Documentación de protocolos (6) | Implementado como documento de **hechos no verificados** |
 | Documentación de diagnóstico (4) | Implementado como especificación |
 | Matriz de validación + plantillas | Implementado (matriz honesta: sin ningún `implemented`) |
 | Contrato de API local futura | Implementado (solo diseño) |
 | Sistema de diseño y layouts | Implementado (tokens + documento) |
+
+## Estado de la Fase 1A por entregable
+
+| Entregable | Estado (R5) |
+| --- | --- |
+| `evo-core`: identidad, botones, ejes, capacidades, frames, traits y errores | Escrito y revisado estáticamente; **pendiente de compilación y pruebas (PC)** |
+| `evo-signal`: normalización (con polaridad declarada), Welford, mínimos cuadrados, percentiles, huecos | Escrito; **pendiente de compilación y pruebas (PC)** |
+| `evo-protocols`: DS4 (USB), DualSense (USB), XInput, HID genérico por descriptor | Escrito; **pendiente de compilación y pruebas (PC)**; ninguno validado con hardware |
+| `evo-protocols`: lista blanca de escritura | Declarada por política; **la escritura no está implementada** (Fase 5) |
+| `evo-registry`: lector validado + resolución por VID/PID y canal | Escrito; **pendiente de compilación y pruebas (PC)** |
+| Registro de compatibilidad coherente con el código | 8 entradas en `pending_validation` (adaptador escrito), 4 `detected`, 3 `unsupported`, **0 `implemented`** |
+| `evo-hal` | **No modificado en esta fase** (instrucción explícita del usuario) |
+| Verificador de integridad de la especificación + paso de CI | Ejecutado: 20 secciones, R1–R15, módulos A–H, fases 0–8, 19 riesgos, 143 anclas |
+| Buffers de prueba | **Todos sintéticos y etiquetados como tales**: no hay ni una captura real en `fixtures/probe/` |
 
 ## Deuda técnica registrada
 
@@ -49,6 +64,9 @@
 | D3 | `apps/desktop/ui/src/types-generated/AppInfo.ts` escrito a mano | Deriva silenciosa si no se regenera | `xtask gen-types` en el primer CI |
 | D4 | No hay lockfiles comprometidos (`Cargo.lock`, `pnpm-lock.yaml`) — `pnpm-lock.yaml` sí, `Cargo.lock` no | Reproducibilidad del build de Rust | Se genera en el primer build y se compromete |
 | D5 | La CSP de desarrollo incluye orígenes de loopback | Superficie mayor en dev | Revisión en Fase 8 (lista de release) |
+| D6 | Los adaptadores DS4/DualSense se escribieron desde documentación; los desplazamientos de bytes no están confirmados con hardware | Un desplazamiento equivocado daría botones cruzados; el contador de descartes lo delataría | Primer mando real (gate físico) |
+| D7 | Nada de `evo-*` se ha compilado nunca | Puede haber errores de compilación en los 5.814 renglones nuevos de la Fase 1A (4.087 de código y 1.727 de pruebas) | Primer CI en `windows-latest` |
+| D8 | `MAX_PULSE_MS = 2000` es una constante de seguridad **provisional** (la especificación no fija cifra) | Pulso de vibración demasiado largo o corto | Fase 5 |
 
 ## Limitación de entorno (importante)
 
