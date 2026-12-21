@@ -36,7 +36,10 @@ fn main() -> ExitCode {
     let task = args.first().map(String::as_str);
 
     let result = match task {
-        Some("check-compat") => check_compat::run(),
+        Some("check-compat") => {
+            println!("  registro: {REGISTRY_PATH}  ·  evidencia: {EVIDENCE_ROOT}/");
+            check_compat::run()
+        }
         Some("check-no-testkit") => check_no_testkit(),
         Some("gen-types") => gen_types(args.iter().any(|a| a == "--check")),
         Some("release-checklist") => release_checklist(),
