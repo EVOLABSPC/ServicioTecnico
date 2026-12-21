@@ -1,0 +1,313 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatusKind {
+  INTAKE
+  DIAGNOSIS
+  WAITING
+  IN_PROGRESS
+  READY
+  DELIVERED
+  CLOSED_UNSUCCESSFUL
+  CANCELLED
+}
+
+model Workshop {
+  id               String           @id @default(cuid())
+  name             String
+  legalName        String?
+  phone            String?
+  email            String?
+  address          String?
+  currency         String           @default("ARS")
+  timeZone         String           @default("America/Argentina/Buenos_Aires")
+  taxConfiguration Json             @default("{}")
+  logoUrl          String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+  users            User[]
+  customers        Customer[]
+  categories       DeviceCategory[]
+  brands           Brand[]
+  devices          Device[]
+  statuses         OrderStatus[]
+  workOrders       WorkOrder[]
+  auditLogs        AuditLog[]
+
+  @@map("workshops")
+}
+
+model User {
+  id                 String                   @id @default(cuid())
+  workshopId         String
+  workshop           Workshop                 @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  name               String
+  email              String
+  passwordHash       String
+  active             Boolean                  @default(true)
+  lastLoginAt        DateTime?
+  mustChangePassword Boolean                  @default(false)
+  deletedAt          DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  roles              UserRole[]
+  refreshTokens      RefreshToken[]
+  assignedWorkOrders WorkOrder[]              @relation("AssignedTechnician")
+  statusChanges      WorkOrderStatusHistory[]
+  auditLogs          AuditLog[]
+
+  @@unique([workshopId, email])
+  @@index([workshopId, active, deletedAt])
+  @@map("users")
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  name        String
+  description String?
+  permissions RolePermission[]
+  users       UserRole[]
+
+  @@map("roles")
+}
+
+model Permission {
+  code        String           @id
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId         String
+  permissionCode String
+  role           Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission     Permission @relation(fields: [permissionCode], references: [code], onDelete: Restrict)
+
+  @@id([roleId, permissionCode])
+  @@map("role_permissions")
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+model RefreshToken {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash         String    @unique
+  familyId          String
+  expiresAt         DateTime
+  revokedAt         DateTime?
+  replacedByTokenId String?   @unique
+  reuseDetectedAt   DateTime?
+  createdAt         DateTime  @default(now())
+  ipAddress         String?
+  userAgent         String?
+
+  @@index([userId, familyId, revokedAt])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  workshopId String
+  workshop   Workshop @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entity     String
+  entityId   String
+  before     Json?
+  after      Json?
+  occurredAt DateTime @default(now())
+  ipAddress  String?
+  requestId  String?
+
+  @@index([workshopId, occurredAt(sort: Desc)])
+  @@index([entity, entityId, occurredAt(sort: Desc)])
+  @@map("audit_logs")
+}
+
+model IdempotencyKey {
+  id          String   @id @default(cuid())
+  key         String
+  scope       String
+  requestHash String
+  statusCode  Int?
+  response    Json?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@unique([scope, key])
+  @@index([expiresAt])
+  @@map("idempotency_keys")
+}
+
+model Customer {
+  id                String      @id @default(cuid())
+  workshopId        String
+  workshop          Workshop    @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  firstName         String
+  lastName          String
+  phone             String?
+  whatsapp          String?
+  email             String?
+  address           String?
+  contactSource     String?
+  notes             String?
+  deletedAt         DateTime?
+  isDemo            Boolean     @default(false)
+  clientOperationId String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  devices           Device[]
+  workOrders        WorkOrder[]
+
+  @@unique([workshopId, clientOperationId])
+  @@index([workshopId, lastName, firstName])
+  @@index([workshopId, phone])
+  @@index([workshopId, deletedAt])
+  @@map("customers")
+}
+
+model DeviceCategory {
+  id         String           @id @default(cuid())
+  workshopId String
+  workshop   Workshop         @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  parentId   String?
+  parent     DeviceCategory?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children   DeviceCategory[] @relation("CategoryTree")
+  name       String
+  code       String
+  isActive   Boolean          @default(true)
+  createdAt  DateTime         @default(now())
+  devices    Device[]
+
+  @@unique([workshopId, code])
+  @@index([workshopId, parentId])
+  @@map("device_categories")
+}
+
+model Brand {
+  id         String   @id @default(cuid())
+  workshopId String
+  workshop   Workshop @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  name       String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  devices    Device[]
+
+  @@unique([workshopId, name])
+  @@map("brands")
+}
+
+model Device {
+  id                String         @id @default(cuid())
+  workshopId        String
+  workshop          Workshop       @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  customerId        String
+  customer          Customer       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  categoryId        String
+  category          DeviceCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brandId           String?
+  brand             Brand?         @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  model             String
+  serialNumber      String?
+  accessories       String?
+  physicalCondition String?
+  reportedFailures  String
+  deletedAt         DateTime?
+  isDemo            Boolean        @default(false)
+  clientOperationId String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  workOrders        WorkOrder[]
+
+  @@unique([workshopId, clientOperationId])
+  @@index([workshopId, serialNumber])
+  @@index([customerId, deletedAt])
+  @@map("devices")
+}
+
+model OrderStatus {
+  id         String                   @id @default(cuid())
+  workshopId String
+  workshop   Workshop                 @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  code       String
+  name       String
+  kind       OrderStatusKind
+  sortOrder  Int
+  isActive   Boolean                  @default(true)
+  isDefault  Boolean                  @default(false)
+  workOrders WorkOrder[]
+  histories  WorkOrderStatusHistory[]
+
+  @@unique([workshopId, code])
+  @@index([workshopId, kind, isActive])
+  @@map("order_statuses")
+}
+
+model WorkOrder {
+  id                   String                   @id @default(cuid())
+  workshopId           String
+  workshop             Workshop                 @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  code                 String
+  customerId           String
+  customer             Customer                 @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  deviceId             String
+  device               Device                   @relation(fields: [deviceId], references: [id], onDelete: Restrict)
+  currentStatusId      String
+  currentStatus        OrderStatus              @relation(fields: [currentStatusId], references: [id], onDelete: Restrict)
+  assignedTechnicianId String?
+  assignedTechnician   User?                    @relation("AssignedTechnician", fields: [assignedTechnicianId], references: [id], onDelete: SetNull)
+  estimatedDeliveryAt  DateTime?
+  receivedAt           DateTime                 @default(now())
+  closedAt             DateTime?
+  clientOperationId    String?
+  deletedAt            DateTime?
+  isDemo               Boolean                  @default(false)
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  statusHistory        WorkOrderStatusHistory[]
+
+  @@unique([workshopId, code])
+  @@unique([workshopId, clientOperationId])
+  @@index([workshopId, receivedAt, deletedAt])
+  @@index([workshopId, currentStatusId, deletedAt])
+  @@index([workshopId, estimatedDeliveryAt, closedAt])
+  @@map("work_orders")
+}
+
+model WorkOrderStatusHistory {
+  id          String      @id @default(cuid())
+  workOrderId String
+  workOrder   WorkOrder   @relation(fields: [workOrderId], references: [id], onDelete: Restrict)
+  statusId    String
+  status      OrderStatus @relation(fields: [statusId], references: [id], onDelete: Restrict)
+  changedById String?
+  changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
+  note        String?
+  changedAt   DateTime    @default(now())
+
+  @@index([workOrderId, changedAt(sort: Desc)])
+  @@map("work_order_status_history")
+}
