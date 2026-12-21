@@ -1,0 +1,241 @@
+# EVO CONTROLLER LAB — registro de compatibilidad
+#
+# FUENTE DE VERDAD de qué dispositivos se reconocen y con qué grado (§3).
+# Se valida automáticamente con:  cargo run -p xtask -- check-compat
+#
+# Estados admitidos (no hay otros):
+#   implemented         Adaptador completo Y validado físicamente. Exige carpeta de
+#                       evidencia en docs/validation/evidence/<id>/<AAAA-MM-DD>/ con
+#                       capturas, notas y nombre del técnico. SOLO un humano puede
+#                       promover a este estado aportando evidencia.
+#   detected            Se reconoce por VID/PID y se identifica; la lectura es
+#                       genérica (HID) o inexistente.
+#   pending_validation  Existe adaptador escrito a partir de documentación, sin
+#                       evidencia física todavía.
+#   unsupported         Se reconoce pero esta versión no lo soporta (p. ej. Bluetooth).
+#
+# ESTADO REAL EN LA FASE 0: no existe ningún adaptador todavía (evo-protocols está
+# vacío), por lo que NINGUNA entrada puede ser `pending_validation` ni `implemented`.
+# Todas las entradas están en `detected` (identificables por VID/PID) o
+# `unsupported` (Bluetooth / accesorios fuera de alcance).
+#
+# AVISO SOBRE LOS VID/PID: los valores de abajo son LAS SEMILLAS de la
+# especificación (§3) y están SIN VERIFICAR con hardware real. Se confirman con
+# `evo-probe list` en un mando físico y se archiva el volcado en fixtures/probe/.
+# Un VID/PID no demuestra que el mando sea original: los mandos clónicos replican
+# identificadores (riesgo 19). La UI debe mostrar "identificado por VID/PID, no
+# verificado como original".
+
+schema_version = 1
+
+# ---------------------------------------------------------------------------
+# Sony — 054C
+# ---------------------------------------------------------------------------
+
+[[device]]
+id = "sony-dualshock-3"
+vendor = "Sony"
+model = "DualShock 3"
+vid = 0x054C
+pid = 0x0268
+family = "ds3"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = """
+Semilla sin verificar. En Windows suele requerir un driver de terceros para
+enumerar como HID de juego; sin él puede no aparecer o hacerlo de forma parcial.
+La conexión Bluetooth no se soporta en v1 (formato de reporte distinto y canal
+distinto). Nunca prometer compatibilidad: ver riesgos 3 y 4 en
+docs/architecture/risks.md.
+"""
+
+[[device]]
+id = "sony-dualshock-4-v1"
+vendor = "Sony"
+model = "DualShock 4 (v1)"
+vid = 0x054C
+pid = 0x05C4
+family = "ds4"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = "Semilla sin verificar. Adaptador DS4 previsto en la Fase 1 (lectura) y Fase 5 (salida)."
+
+[[device]]
+id = "sony-dualshock-4-v2"
+vendor = "Sony"
+model = "DualShock 4 (v2)"
+vid = 0x054C
+pid = 0x09CC
+family = "ds4"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = "Semilla sin verificar. Mismo adaptador que la v1; confirmar diferencias con capturas reales."
+
+[[device]]
+id = "sony-ds4-wireless-adapter"
+vendor = "Sony"
+model = "Adaptador inalámbrico DualShock 4 (CUH-ZWA1)"
+vid = 0x054C
+pid = 0x0BA0
+family = "ds4"
+connection = ["usb"]
+status = "unsupported"
+notes = """
+Reconocido como accesorio, no soportado en v1: el adaptador presenta varios mandos
+a la vez con un formato de reporte propio. Soportarlo exige ingeniería inversa sin
+documentación oficial, contraria a R4/R12. Se identifica para no confundirlo con un
+mando y para no generar un diagnóstico falso.
+"""
+
+[[device]]
+id = "sony-dualsense"
+vendor = "Sony"
+model = "DualSense"
+vid = 0x054C
+pid = 0x0CE6
+family = "dualsense"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = """
+Semilla sin verificar. Adaptador DualSense previsto en Fase 1/Fase 5. Los gatillos
+adaptativos y el rumble de gatillo NO se prometen hasta tener evidencia física.
+"""
+
+[[device]]
+id = "sony-dualsense-edge"
+vendor = "Sony"
+model = "DualSense Edge"
+vid = 0x054C
+pid = 0x0DF2
+family = "dualsense_edge"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = """
+Semilla sin verificar. Los botones traseros y los perfiles del Edge se declaran
+como capacidad solo si se observan en capturas reales (Fase 5).
+"""
+
+# ---------------------------------------------------------------------------
+# Microsoft — 045E
+# ---------------------------------------------------------------------------
+
+[[device]]
+id = "microsoft-xbox-360-wired"
+vendor = "Microsoft"
+model = "Xbox 360 Controller (con cable)"
+vid = 0x045E
+pid = 0x028E
+family = "xinput"
+connection = ["usb"]
+status = "detected"
+notes = """
+Semilla sin verificar. Se lee por XInput (que no expone VID/PID): la identificación
+por VID/PID depende del spike S2. Fallback previsto: "XInput slot N" sin VID/PID,
+declarado como limitación del canal en la UI.
+"""
+
+[[device]]
+id = "microsoft-xbox-one-02d1"
+vendor = "Microsoft"
+model = "Xbox One Controller (modelo 1697)"
+vid = 0x045E
+pid = 0x02D1
+family = "xinput"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = "Semilla sin verificar. Por XInput: gatillos de 8 bits y sin botón Guide (limitación del canal, no del mando)."
+
+[[device]]
+id = "microsoft-xbox-one-02dd"
+vendor = "Microsoft"
+model = "Xbox One Controller (modelo 1698)"
+vid = 0x045E
+pid = 0x02DD
+family = "xinput"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = "Semilla sin verificar."
+
+[[device]]
+id = "microsoft-xbox-one-02ea"
+vendor = "Microsoft"
+model = "Xbox One S Controller"
+vid = 0x045E
+pid = 0x02EA
+family = "xinput"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = "Semilla sin verificar."
+
+[[device]]
+id = "microsoft-xbox-series"
+vendor = "Microsoft"
+model = "Xbox Series X|S Controller"
+vid = 0x045E
+pid = 0x0B12
+family = "xinput"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = """
+Semilla sin verificar. El botón Share solo existe por HID, no por XInput: si se
+confirma, se leerá por la interfaz HID y se declarará como capacidad del canal.
+"""
+
+# ---------------------------------------------------------------------------
+# Nintendo — 057E
+# ---------------------------------------------------------------------------
+
+[[device]]
+id = "nintendo-joycon-l"
+vendor = "Nintendo"
+model = "Joy-Con (L)"
+vid = 0x057E
+pid = 0x2006
+family = "switch_joycon"
+connection = ["bluetooth"]
+status = "unsupported"
+notes = """
+No soportado en v1: el Joy-Con suelto se comunica por Bluetooth y el formato de
+reporte difiere del canal cableado. Se identifica para informar con precisión de
+que esta versión no lo lee, en lugar de mostrar un dispositivo mudo.
+"""
+
+[[device]]
+id = "nintendo-joycon-r"
+vendor = "Nintendo"
+model = "Joy-Con (R)"
+vid = 0x057E
+pid = 0x2007
+family = "switch_joycon"
+connection = ["bluetooth"]
+status = "unsupported"
+notes = "No soportado en v1 (Bluetooth). Ver entrada del Joy-Con (L)."
+
+[[device]]
+id = "nintendo-switch-pro"
+vendor = "Nintendo"
+model = "Switch Pro Controller"
+vid = 0x057E
+pid = 0x2009
+family = "switch_pro"
+connection = ["usb", "bluetooth"]
+status = "detected"
+notes = """
+Semilla sin verificar. Por USB requiere un handshake de activación antes de emitir
+reportes completos: ese handshake formará parte de la lista blanca de escrituras
+(§5) y solo se implementará si hay mando físico para validarlo (Fase 5).
+"""
+
+[[device]]
+id = "nintendo-switch-charging-grip"
+vendor = "Nintendo"
+model = "Joy-Con Charging Grip"
+vid = 0x057E
+pid = 0x200E
+family = "switch_joycon"
+connection = ["usb"]
+status = "detected"
+notes = """
+Semilla sin verificar. Es la vía cableada para leer Joy-Con en v1, pero el conjunto
+grip + Joy-Con puede no exponer un descriptor útil: pendiente de evidencia física.
+"""
