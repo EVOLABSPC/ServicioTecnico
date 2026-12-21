@@ -1,0 +1,270 @@
+# ESBOZO — NO IMPLEMENTADO.
+# Contrato previsto de la API local de EVO CONTROLLER LAB (/v1).
+# Se mantiene como diseño para no diseñar los casos de uso de evo-app de espaldas a él.
+openapi: 3.1.0
+info:
+  title: EVO CONTROLLER LAB — API local (borrador)
+  version: 0.0.1-draft
+  description: |
+    BORRADOR sin implementación. Requisitos futuros: solo loopback (127.0.0.1), token Bearer,
+    desactivada por defecto, sin CORS abierto, sin conexiones salientes.
+
+servers:
+  - url: http://127.0.0.1:0/v1
+    description: Puerto efímero asignado al arrancar; nunca 0.0.0.0
+
+security:
+  - bearerAuth: []
+
+paths:
+  /devices:
+    get:
+      summary: Lista los dispositivos conocidos
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/DeviceV1' }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /devices/{id}:
+    get:
+      summary: Detalle de un dispositivo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Dispositivo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceV1' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /devices/{id}/history:
+    get:
+      summary: Historial de sesiones de un dispositivo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200, default: 25 }
+        - name: cursor
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Sesiones
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/SessionV1' }
+                  nextCursor: { type: [string, 'null'] }
+
+  /sessions:
+    post:
+      summary: Inicia una sesión de diagnóstico
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deviceId]
+              properties:
+                deviceId: { type: string }
+                technician: { type: [string, 'null'] }
+      responses:
+        '201':
+          description: Sesión creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionV1' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /sessions/{id}/results:
+    get:
+      summary: Resultados de prueba de una sesión
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Resultados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  overall: { type: string, enum: [ok, anomaly, needs_review, partial, incomplete, not_evaluable] }
+                  coverage:
+                    type: object
+                    additionalProperties: { type: boolean }
+                  results:
+                    type: array
+                    items: { $ref: '#/components/schemas/TestResultV1' }
+
+  /compare:
+    get:
+      summary: Comparación antes/después entre dos sesiones del mismo dispositivo
+      parameters:
+        - { name: before, in: query, required: true, schema: { type: string } }
+        - { name: after, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Comparación con advertencias de versión
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ComparisonV1' }
+        '422': { $ref: '#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Token de sesión generado al arrancar. Solo loopback.
+
+  responses:
+    Unauthorized:
+      description: Token ausente o inválido
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorV1' }
+    NotFound:
+      description: Recurso inexistente
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorV1' }
+    Conflict:
+      description: Conflicto (comparación entre dispositivos distintos o versiones incompatibles)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorV1' }
+
+  schemas:
+    ErrorV1:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, examples: [device_not_found] }
+            message: { type: string }
+            details:
+              type: object
+              additionalProperties: true
+
+    DeviceV1:
+      type: object
+      required: [id, vendor, model, vid, pid, compatStatus]
+      properties:
+        id: { type: string }
+        vendor: { type: string }
+        model: { type: string }
+        vid: { type: integer, minimum: 0, maximum: 65535 }
+        pid: { type: integer, minimum: 0, maximum: 65535 }
+        serial: { type: [string, 'null'] }
+        identityStable: { type: boolean }
+        connection: { type: string, enum: [usb, bluetooth, unknown] }
+        adapterId: { type: [string, 'null'] }
+        adapterVersion: { type: [string, 'null'] }
+        compatStatus:
+          type: string
+          enum: [implemented, detected, pending_validation, unsupported]
+        limitations:
+          type: array
+          items: { type: string }
+
+    SessionV1:
+      type: object
+      required: [id, deviceId, started]
+      properties:
+        id: { type: string }
+        deviceId: { type: string }
+        started: { type: string, format: date-time }
+        ended: { type: [string, 'null'], format: date-time }
+        technician: { type: [string, 'null'] }
+        appVersion: { type: string }
+        adapterVersion: { type: [string, 'null'] }
+
+    TestResultV1:
+      type: object
+      required: [testId, testVersion, thresholdsVersion, status, runState, evidence]
+      properties:
+        testId: { type: string }
+        testVersion: { type: integer }
+        thresholdsVersion: { type: string }
+        status:
+          type: string
+          enum: [ok, anomaly, needs_review, unavailable, unsupported]
+        runState:
+          type: string
+          enum: [completed, interrupted, aborted, invalid]
+        measurements:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              value: { type: number }
+              unit: { type: string }
+              nSamples: { type: integer }
+              thresholdRef: { type: [string, 'null'] }
+        evidence:
+          type: object
+          required: [sampleCount, durationMs, droppedFrames, validity]
+          properties:
+            sampleCount: { type: integer }
+            durationMs: { type: integer }
+            droppedFrames: { type: integer }
+            validity: { type: string, enum: [sufficient, insufficient] }
+
+    ComparisonV1:
+      type: object
+      properties:
+        deviceId: { type: string }
+        warnings:
+          type: array
+          items: { type: string }
+        metrics:
+          type: array
+          items:
+            type: object
+            properties:
+              key: { type: string }
+              before: { type: [number, 'null'] }
+              after: { type: [number, 'null'] }
+              delta: { type: [number, 'null'] }
