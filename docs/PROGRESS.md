@@ -51,6 +51,14 @@ ENABLE_DEMO_DATA=1 pnpm demo:purge
 
 `demo:seed`/`demo:purge` rechazan producción y destinos no-loopback. El seed no fabrica usuarios ni contraseñas. El purge afecta exclusivamente filas `isDemo=true` sin relaciones restantes.
 
+## Preservación Git y verificación desde clon limpio
+
+- Rama `arena/8e9aaf6c-serviciotecnico` subida a `origin`; el árbol de trabajo quedó limpio tras los commits atómicos.
+- Commits de entrega: `f8f8c6c` (migración/tooling PostgreSQL), `60ebdb4` (auth/sesiones), `150a492` (usuarios/RBAC/auditoría), `62b7437` (dashboard/búsqueda/actividad/configuración), `9cbe270` (frontend), `b1de053` (demo/E2E/aislamiento de DB) y `e70089d` (documentación/ignore).
+- Clon remoto fresco en `/tmp/verify`: `pnpm install --frozen-lockfile` ✅; `pnpm lint` ✅.
+- Verificación completa desde cero **no aprobada**: `pnpm typecheck` y `pnpm build` se detienen durante `prisma generate`, porque este entorno no puede establecer TLS con `https://binaries.prisma.sh` para descargar el engine (`Client network socket disconnected before secure TLS connection was established`). No se marca el criterio clean-clone como ✅; requiere reintentar en un entorno con acceso al host de Prisma o engines ya provisionados.
+- Verificación local previa al commit (con PostgreSQL real temporal y `TEST_DATABASE_URL`): typecheck/lint/test/build/E2E/migración local/drift y `git diff --check` terminaron con exit 0.
+
 ## Deuda / fuera de alcance aún
 
 - El estado nativo Prisma `migrate deploy/status` debe confirmarse en un entorno con acceso al schema engine; CI se configuró para esa comprobación, pero falta evidencia de ejecución remota.
