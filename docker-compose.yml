@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: taller_pro
+      POSTGRES_USER: taller
+      POSTGRES_PASSWORD: taller_local
+    ports:
+      - '5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U taller -d taller_pro']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - taller_pro_pgdata:/var/lib/postgresql/data
+volumes:
+  taller_pro_pgdata:
