@@ -38,12 +38,21 @@ env -u DATABASE_URL TEST_DATABASE_URL='postgresql://taller:<clave-local>@localho
 env -u DATABASE_URL TEST_DATABASE_URL='postgresql://taller:<clave-local>@localhost:5432/postgres' pnpm test:e2e
 pnpm build
 pnpm db:verify:drift             # compara el catálogo con una migración limpia; solo loopback
+pnpm verify:migrations:native     # requiere Docker y engines Prisma accesibles
 ENABLE_DEMO_DATA=1 pnpm demo:seed
 ENABLE_DEMO_DATA=1 pnpm demo:purge
 ```
 Los runners de integración y E2E requieren `TEST_DATABASE_URL` apuntando a la base administrativa `postgres`; crean bases temporales con nombre aleatorio y las eliminan al terminar. Se niegan a iniciar si `DATABASE_URL` está definido, si el URL de test no apunta a `postgres` o si falta `TEST_DATABASE_URL`. La cuenta PostgreSQL debe poder crear y borrar bases. Demo seed/purge requieren `ENABLE_DEMO_DATA=1`, bloquean `NODE_ENV=production` y solo aceptan host loopback. Las filas generadas se marcan `isDemo=true`; el purge solo borra demo sin referencias y deja intactas las filas vinculadas a otra información.
 
-La migración nativa Prisma `migrate deploy/status` debe seguirse en CI. En el sandbox local la descarga del schema engine de Prisma fue bloqueada por TLS; por eso se dispone de un runner SQL limitado a loopback y una comparación explícita del catálogo PostgreSQL. Ver [progreso](docs/PROGRESS.md) para resultados y límites exactos.
+## Verificación nativa de migraciones
+
+`pnpm verify:migrations:native` inicia el servicio PostgreSQL `postgres` de Docker Compose si hace falta, crea dos bases efímeras (`taller_native_*` y `taller_shadow_*`), ejecuta `prisma migrate deploy`, `prisma migrate status`, `prisma migrate diff` contra el datamodel y corre el seed bootstrap dos veces. Al finalizar elimina solamente esas dos bases temporales; deja PostgreSQL en ejecución y no altera la base de desarrollo existente. Requiere permiso para crear/eliminar bases y engines Prisma disponibles. CI ejecuta la misma verificación en el job `prisma-native` sobre un servicio PostgreSQL limpio.
+
+Prisma CLI y `@prisma/engines` están fijados en 6.19.3; lockfile apunta a engines-version `7.1.1-3.c2990dca591cba766e3b7ef5d9e8a84796e47ab7`. El cliente de aplicación mantiene `engineType = "client"` y `PrismaPg`; las migraciones CLI se configuran con el schema engine Rust estable (`engine: "classic"`), no con el camino JS experimental.
+
+El runner SQL local calcula SHA-256 hexadecimal del contenido completo de `migration.sql`; en una migración exitosa inserta UUID, `started_at` por default y actualiza `finished_at` más `applied_steps_count=1`, con `logs` y `rolled_back_at` nulos. Es compatible con los campos/valores de éxito que Prisma espera, pero **no replica completamente el historial nativo de fallo**: su transacción revierte también la fila al fallar, mientras el motor nativo conserva la fila de migración fallida y sus logs. Por eso ese runner es solo fallback loopback, y no sustituye el gate nativo.
+
+El error local `Column type 'name' could not be deserialized from the database` no está confirmado. Hipótesis de revisión: incompatibilidad en el camino experimental del schema engine JS al deserializar el tipo interno PostgreSQL `pg_catalog.name` (o metadata asociada); no hay evidencia suficiente para atribuirlo a `engineType = "client"`, que afecta al cliente runtime, no al motor CLI de migraciones. La configuración cambia migraciones a `classic`, pero no se pudo probar localmente por el bloqueo TLS de `binaries.prisma.sh`. A1 permanece ⚠️ hasta evidencia de CI verde. Ver [progreso](docs/PROGRESS.md).
 
 ## Variables
 `.env.example` contiene solo placeholders. `DATABASE_URL` debe apuntar a PostgreSQL; `NODE_ENV` selecciona el entorno; `API_PORT` configura Express; `WEB_ORIGIN` limita CORS y las mutaciones de auth; `ACCESS_TOKEN_SECRET` debe ser secreto, aleatorio y propio del entorno. Nunca incluir secretos reales en Git ni en bundles web.
