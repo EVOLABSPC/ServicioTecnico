@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { createMetric, hasPermission, isPermission, MetricSchema } from '../src/index.js';
+import { createMetric, hasPermission, isPermission, MetricSchema, WorkshopSettingsSchema } from '../src/index.js';
 
 const period = { from: '2026-01-01T00:00:00.000Z', to: '2026-01-31T23:59:59.000Z' };
 describe('metric contract', () => {
@@ -10,6 +10,11 @@ describe('metric contract', () => {
   });
   it('rejects a value marked insufficient', () => {
     expect(() => createMetric({ value: 0, quality: 'INSUFFICIENT', sampleSize: 0, period, assumptions: [], source: 'none' })).toThrow();
+  });
+});
+describe('workshop input schema', () => {
+  it('rejects a non-ISO currency code', () => {
+    expect(WorkshopSettingsSchema.safeParse({ name: 'Taller', currency: 'peso', timeZone: 'America/Argentina/Buenos_Aires', taxConfiguration: {}, logoUrl: null }).success).toBe(false);
   });
 });
 describe('permission contract', () => {
