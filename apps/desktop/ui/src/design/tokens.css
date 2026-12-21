@@ -1,0 +1,66 @@
+/*
+ * EVO CONTROLLER LAB — tokens de diseño (v0, Fase 0).
+ * Único lugar donde viven los colores, espaciados y tipografías (§10).
+ * No se usan sombras grandes ni desenfoques: la app debe ser fluida sin GPU.
+ */
+
+:root {
+  /* --- Superficies --- */
+  --evo-bg: #07080a;
+  --evo-surface: #0d0f12;
+  --evo-panel: #12151a;
+  --evo-panel-alt: #16191f;
+
+  /* --- Líneas y texto --- */
+  --evo-line: #232830;
+  --evo-line-strong: #2f3540;
+  --evo-text-muted: #8b93a1;
+  --evo-text: #e8eaed;
+
+  /* --- Identidad (marca) --- */
+  --evo-accent: #ffe500; /* activo / pulsado / foco */
+  --evo-data: #1f6fff; /* datos, trazas, secundario */
+
+  /* --- Estados de resultado: nunca solo color, siempre con icono o forma --- */
+  --evo-ok: #3ddc84;
+  --evo-anomaly: #ff453a;
+  --evo-review: #ff9f0a; /* distinto del amarillo de marca */
+  --evo-unavailable: #6b7280;
+  --evo-unsupported: #6b7280;
+
+  /* --- Tipografía (local, sin CDN) --- */
+  --evo-font-ui: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  --evo-font-mono: 'JetBrains Mono', 'Cascadia Mono', ui-monospace, monospace;
+
+  --evo-text-xs: 0.6875rem;
+  --evo-text-sm: 0.8125rem;
+  --evo-text-md: 0.9375rem;
+  --evo-text-lg: 1.125rem;
+  --evo-text-xl: 1.5rem;
+
+  /* --- Retícula --- */
+  --evo-space-1: 4px;
+  --evo-space-2: 8px;
+  --evo-space-3: 12px;
+  --evo-space-4: 16px;
+  --evo-space-5: 24px;
+  --evo-space-6: 32px;
+
+  --evo-rail-width: 56px;
+  --evo-telemetry-width: 288px;
+  --evo-topbar-height: 52px;
+  --evo-statusline-height: 28px;
+
+  --evo-border: 1px solid var(--evo-line);
+
+  /* --- Movimiento funcional y discreto (§10) --- */
+  --evo-transition-fast: 80ms linear;
+  --evo-transition-panel: 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --evo-transition-fast: 0ms;
+    --evo-transition-panel: 0ms;
+  }
+}

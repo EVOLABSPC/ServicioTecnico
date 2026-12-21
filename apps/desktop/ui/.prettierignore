@@ -1,0 +1,4 @@
+# Prettier solo lee los .prettierignore del directorio de trabajo, así que la
+# exclusión de los tipos generados por ts-rs vive aquí.
+dist
+src/types-generated/

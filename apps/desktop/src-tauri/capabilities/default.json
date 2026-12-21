@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Capacidades mínimas de la ventana principal de EVO CONTROLLER LAB. Solo se habilita el núcleo de Tauri necesario para el IPC explícito: sin shell, sin diálogos de ficheros, sin acceso amplio al sistema de ficheros y sin plugins de red.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

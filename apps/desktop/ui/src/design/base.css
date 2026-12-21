@@ -1,0 +1,275 @@
+/*
+ * Estilos base de la ventana de la Fase 0.
+ * Concepto: "mesa de laboratorio" — barra superior, escenario central, columna de
+ * telemetría y línea de estado. Sin tarjetas, sin degradados, sin efectos caros.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--evo-bg);
+  color: var(--evo-text);
+  font-family: var(--evo-font-ui);
+  font-size: var(--evo-text-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--evo-accent);
+  outline-offset: 2px;
+}
+
+.evo-shell {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 1fr var(--evo-telemetry-width);
+  grid-template-rows: var(--evo-topbar-height) 1fr var(--evo-statusline-height);
+  grid-template-areas:
+    'topbar topbar'
+    'stage telemetry'
+    'statusline statusline';
+}
+
+/* --- Barra superior --- */
+.evo-topbar {
+  grid-area: topbar;
+  display: flex;
+  align-items: center;
+  gap: var(--evo-space-4);
+  padding: 0 var(--evo-space-4);
+  background: var(--evo-surface);
+  border-bottom: var(--evo-border);
+}
+
+.evo-brand {
+  display: flex;
+  align-items: baseline;
+  gap: var(--evo-space-2);
+  letter-spacing: 0.12em;
+  font-size: var(--evo-text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.evo-brand strong {
+  color: var(--evo-accent);
+}
+
+.evo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--evo-space-2);
+  padding: 2px var(--evo-space-2);
+  border: 1px solid var(--evo-line-strong);
+  border-radius: 2px;
+  color: var(--evo-text-muted);
+  font-family: var(--evo-font-mono);
+  font-size: var(--evo-text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.evo-badge__mark {
+  /* Forma, no solo color: requisito de accesibilidad de §10. */
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.evo-topbar__spacer {
+  flex: 1;
+}
+
+.evo-topbar__build {
+  font-family: var(--evo-font-mono);
+  font-size: var(--evo-text-xs);
+  color: var(--evo-text-muted);
+}
+
+/* --- Escenario central --- */
+.evo-stage {
+  grid-area: stage;
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--evo-space-6);
+  overflow: auto;
+}
+
+.evo-stage::before,
+.evo-stage::after {
+  /* Marcas de esquina 1 px: identidad de "mesa de laboratorio". */
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: var(--evo-line-strong);
+  border-style: solid;
+}
+
+.evo-stage::before {
+  top: var(--evo-space-3);
+  left: var(--evo-space-3);
+  border-width: 1px 0 0 1px;
+}
+
+.evo-stage::after {
+  right: var(--evo-space-3);
+  bottom: var(--evo-space-3);
+  border-width: 0 1px 1px 0;
+}
+
+.evo-empty {
+  max-width: 62ch;
+  border: var(--evo-border);
+  background: var(--evo-panel);
+  padding: var(--evo-space-5);
+}
+
+.evo-empty h1 {
+  margin: 0 0 var(--evo-space-3);
+  font-size: var(--evo-text-xl);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.evo-empty h1 span {
+  color: var(--evo-accent);
+}
+
+.evo-empty p {
+  margin: 0 0 var(--evo-space-3);
+  color: var(--evo-text-muted);
+}
+
+.evo-empty ol {
+  margin: 0;
+  padding-left: var(--evo-space-5);
+  color: var(--evo-text);
+}
+
+.evo-empty li + li {
+  margin-top: var(--evo-space-1);
+}
+
+.evo-note {
+  margin-top: var(--evo-space-4);
+  padding-top: var(--evo-space-3);
+  border-top: var(--evo-border);
+  font-size: var(--evo-text-sm);
+  color: var(--evo-text-muted);
+}
+
+/* --- Columna de telemetría --- */
+.evo-telemetry {
+  grid-area: telemetry;
+  border-left: var(--evo-border);
+  background: var(--evo-surface);
+  padding: var(--evo-space-4);
+  overflow: auto;
+}
+
+.evo-telemetry h2 {
+  margin: 0 0 var(--evo-space-3);
+  font-size: var(--evo-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--evo-text-muted);
+}
+
+.evo-metrics {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin: 0;
+}
+
+.evo-metric {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--evo-space-2);
+  align-items: baseline;
+  padding: var(--evo-space-2) 0;
+  border-bottom: var(--evo-border);
+}
+
+.evo-metric:last-child {
+  border-bottom: none;
+}
+
+.evo-metric dt {
+  color: var(--evo-text-muted);
+  font-size: var(--evo-text-sm);
+}
+
+.evo-metric dd {
+  margin: 0;
+  font-family: var(--evo-font-mono);
+  font-size: var(--evo-text-sm);
+  color: var(--evo-text);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.evo-metric dd[data-state='ok'] {
+  color: var(--evo-ok);
+}
+
+.evo-metric dd[data-state='review'] {
+  color: var(--evo-review);
+}
+
+.evo-metric dd[data-state='muted'] {
+  color: var(--evo-text-muted);
+}
+
+/* --- Línea de estado --- */
+.evo-statusline {
+  grid-area: statusline;
+  display: flex;
+  align-items: center;
+  gap: var(--evo-space-4);
+  padding: 0 var(--evo-space-4);
+  border-top: var(--evo-border);
+  background: var(--evo-surface);
+  font-family: var(--evo-font-mono);
+  font-size: var(--evo-text-xs);
+  color: var(--evo-text-muted);
+}
+
+.evo-statusline__code {
+  color: var(--evo-data);
+}
+
+@media (max-width: 1100px), (max-height: 680px) {
+  .evo-shell {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      'topbar'
+      'stage'
+      'telemetry'
+      'statusline';
+    grid-template-rows: var(--evo-topbar-height) minmax(0, 1fr) auto var(--evo-statusline-height);
+  }
+
+  .evo-telemetry {
+    border-left: none;
+    border-top: var(--evo-border);
+    max-height: 240px;
+  }
+}
