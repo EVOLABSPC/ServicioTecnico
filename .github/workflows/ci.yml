@@ -1,0 +1,107 @@
+name: CI
+
+# Gate automático de cada fase (§6, §16). Se ejecuta en Windows porque el motor es
+# nativo de Windows y el crate `evo-hal` solo compila ahí.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  # Compilación más rápida en CI sin cambiar el comportamiento del producto.
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  verify:
+    name: Build, tests y gates (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Toolchain de Rust (stable + rustfmt + clippy)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Node + pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'pnpm'
+
+      - name: Instalar dependencias del frontend
+        run: pnpm install --frozen-lockfile
+
+      # --- Frontend ---------------------------------------------------------
+      - name: TypeScript estricto
+        run: pnpm --filter evo-controller-lab-ui typecheck
+
+      - name: Lint (ESLint)
+        run: pnpm --filter evo-controller-lab-ui lint
+
+      - name: Formato (Prettier)
+        run: pnpm --filter evo-controller-lab-ui format:check
+
+      - name: Pruebas de frontend (Vitest)
+        run: pnpm --filter evo-controller-lab-ui test:run
+
+      # `tauri::generate_context!()` incrusta el dist del frontend: hay que
+      # construirlo antes de compilar el crate de escritorio.
+      - name: Build del frontend
+        run: pnpm --filter evo-controller-lab-ui build
+
+      # --- Rust -------------------------------------------------------------
+      - name: Formato de Rust
+        run: cargo fmt --all -- --check
+
+      - name: Clippy (-D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Pruebas de Rust
+        run: cargo test --workspace --all-targets
+
+      # --- Gates del repositorio -------------------------------------------
+      - name: check-compat (registro y evidencia física)
+        run: cargo run -p xtask -- check-compat
+
+      - name: check-no-testkit (evo-testkit fuera de producción)
+        run: cargo run -p xtask -- check-no-testkit
+
+      - name: Deriva de tipos TypeScript (ts-rs)
+        run: cargo run -p xtask -- gen-types --check
+
+      - name: Auditoría de dependencias y licencias (cargo-deny)
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --all-features
+
+      # --- Aplicación -------------------------------------------------------
+      - name: Build de la app Tauri (debug, sin instalador)
+        run: pnpm --filter evo-controller-lab-ui tauri build --debug --no-bundle
+
+      - name: Resumen
+        if: always()
+        run: |
+          echo "Gate automático de EVO CONTROLLER LAB finalizado con estado: ${{ job.status }}"
+          echo "Nota: el gate FÍSICO (mandos reales, docs/validation) lo aporta una persona."
