@@ -1,0 +1,90 @@
+[workspace]
+resolver = "2"
+
+members = [
+  # Capas del motor nativo (§4.2)
+  "crates/evo-core",
+  "crates/evo-hal",
+  "crates/evo-registry",
+  "crates/evo-protocols",
+  "crates/evo-signal",
+  "crates/evo-diagnostics",
+  "crates/evo-storage",
+  "crates/evo-reports",
+  "crates/evo-app",
+  "crates/evo-local-api",
+  "crates/evo-testkit",
+  # Herramientas de campo y de repositorio
+  "tools/evo-probe",
+  "tools/evo-capture",
+  "tools/xtask",
+  # Contenedor de escritorio
+  "apps/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+authors = ["EVOLABSPC — EVO Controller Lab"]
+license = "MIT"
+repository = "https://github.com/EVOLABSPC/ServicioTecnico"
+homepage = "https://github.com/EVOLABSPC/ServicioTecnico"
+
+[workspace.dependencies]
+# --- Crates internos (arquitectura §4.2) ---
+evo-app = { path = "crates/evo-app" }
+evo-core = { path = "crates/evo-core" }
+evo-diagnostics = { path = "crates/evo-diagnostics" }
+evo-hal = { path = "crates/evo-hal" }
+evo-local-api = { path = "crates/evo-local-api" }
+evo-protocols = { path = "crates/evo-protocols" }
+evo-registry = { path = "crates/evo-registry" }
+evo-reports = { path = "crates/evo-reports" }
+evo-signal = { path = "crates/evo-signal" }
+evo-storage = { path = "crates/evo-storage" }
+# evo-testkit nunca se declara aquí como dependencia normal: solo dev-dependency.
+
+# --- Terceros (stack cerrado §7) ---
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+crossbeam-channel = "0.5"
+hidapi = "2.6"
+parking_lot = "0.12"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite_migration = "1.2"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
+thiserror = "2.0"
+time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
+toml = "0.8"
+tracing = "0.1"
+tracing-appender = "0.2"
+ts-rs = "10.1"
+tauri = { version = "2", features = [] }
+tauri-build = { version = "2", features = [] }
+uuid = { version = "1", features = ["v4", "serde"] }
+windows = "0.58"
+
+# --- Solo desarrollo ---
+criterion = "0.5"
+insta = { version = "1.40", features = ["json"] }
+proptest = "1.5"
+
+# --- Herramientas internas ---
+evo-testkit = { path = "crates/evo-testkit" }
+
+[profile.release]
+# El motor debe caber y arrancar rápido sin GPU dedicada (§13).
+codegen-units = 16
+lto = "thin"
+opt-level = 3
+strip = "symbols"
+# NO se usa panic = "abort": los destino-guards de la política de vibración (§5)
+# dependen del desenrollado de pila y del panic hook. Ver ADR-0004.
+
+[profile.dev]
+# Compilación rápida para iterar; los caminos calientes se miden en release.
+debug = 1
+incremental = true

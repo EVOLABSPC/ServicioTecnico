@@ -1,0 +1,7 @@
+[toolchain]
+# Se fija un canal estable explícito para que CI y desarrollo local coincidan.
+# "stable" se mantiene al día; la versión mínima real está en rust-version del workspace.
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
+targets = ["x86_64-pc-windows-msvc"]

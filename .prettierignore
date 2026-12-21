@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+**/target
+Cargo.lock
+pnpm-lock.yaml
+fixtures/**
+docs/progress/phase-*-report.md
+
+# Tipos generados por ts-rs: deben conservarse exactamente como los emite la
+# herramienta para que la comprobación de deriva de CI tenga sentido.
+apps/desktop/ui/src/types-generated/

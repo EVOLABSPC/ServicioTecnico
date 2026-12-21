@@ -1,0 +1,25 @@
+{
+  "name": "evo-controller-lab",
+  "private": true,
+  "version": "0.1.0",
+  "description": "EVO CONTROLLER LAB — laboratorio de diagnóstico de mandos (monorepo)",
+  "license": "MIT",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20.11.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter evo-controller-lab-ui dev",
+    "build": "pnpm --filter evo-controller-lab-ui build",
+    "typecheck": "pnpm --filter evo-controller-lab-ui typecheck",
+    "lint": "pnpm --filter evo-controller-lab-ui lint",
+    "format:check": "pnpm --filter evo-controller-lab-ui format:check",
+    "test": "pnpm --filter evo-controller-lab-ui test",
+    "test:run": "pnpm --filter evo-controller-lab-ui test:run",
+    "tauri": "pnpm --filter evo-controller-lab-ui tauri"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3"
+  }
+}

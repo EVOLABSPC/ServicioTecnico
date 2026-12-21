@@ -1,0 +1,14 @@
+# Configuración de Clippy (se aplica con --config o vía cargo clippy).
+# La política dura es `clippy -D warnings`, impuesta en CI.
+
+avoid-breaking-exported-api = false
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-dbg-in-tests = false
+allow-print-in-tests = true
+
+# Umbral de complejidad cognitiva (por defecto 25). Se mantiene explícito para que
+# refactors futuros no relajen el criterio sin dejar rastro en el commit.
+cognitive-complexity-threshold = 25
+too-many-arguments-threshold = 8
+type-complexity-threshold = 250

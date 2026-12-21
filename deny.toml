@@ -1,0 +1,58 @@
+# Configuración de cargo-deny (auditoría de dependencias y licencias, §7/R12).
+# Ejecución: cargo deny check
+
+[graph]
+# El workspace se audita completo; los crates de herramientas también deben cumplir.
+all-features = false
+targets = [
+  "x86_64-pc-windows-msvc",
+]
+
+[advisories]
+# RustSec: se revisan avisos de seguridad de todas las dependencias.
+version = 2
+yanked = "deny"
+ignore = []
+
+[licenses]
+version = 2
+# Solo licencias permisivas (R12). MPL-2.0 aceptada para dependencias de terceros.
+allow = [
+  "MIT",
+  "MIT-0",
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "BSL-1.0",
+  "Unicode-3.0",
+  "CC0-1.0",
+  "Unlicense",
+  "MPL-2.0",
+  "OFL-1.1",
+]
+confidence-threshold = 0.8
+# Privativo: no se publica nada con licencia desconocida.
+exceptions = []
+
+[bans]
+version = 2
+multiple-versions = "warn"
+wildcards = "deny"
+# Prohibiciones explícitas del stack (§7). Si aparece alguno, CI falla.
+deny = [
+  { name = "sdl2", reason = "Prohibido por §7 (ADR-0002): el motor es Win32 nativo." },
+  { name = "sdl3", reason = "Prohibido por §7 (ADR-0002)." },
+  { name = "libusb-sys", reason = "No se usa libusb; backend HID nativo de Windows." },
+]
+skip = []
+skip-tree = []
+
+[sources]
+version = 2
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

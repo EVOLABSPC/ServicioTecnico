@@ -1,0 +1,53 @@
+# --- Rust ---
+/target
+**/target
+**/*.rs.bk
+Cargo.lock.orig
+
+# --- Node / frontend ---
+node_modules/
+.pnpm-store/
+dist/
+dist-ssr/
+*.local
+.eslintcache
+coverage/
+apps/desktop/ui/dist/
+
+# --- Tauri ---
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+apps/desktop/src-tauri/*.pdb
+*.msi
+*.exe
+*.nsis.zip
+
+# --- Artefactos de la app en tiempo de ejecución ---
+# (la app real escribe en %LOCALAPPDATA%\EVO Controller Lab\, nunca en el repo)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.pdf
+*.log
+logs/
+
+# --- Editor / sistema ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Entorno ---
+.env
+.env.*
+!.env.example
+
+# --- Fase 0 ---
+# Nota: fixtures/ SÍ se versiona (capturas reales + meta.json de procedencia),
+# pero los volcados muy grandes (>5 MB) se archivan fuera del repo (ver docs/progress).
+fixtures/**/*.tmp
