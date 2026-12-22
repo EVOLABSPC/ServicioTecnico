@@ -56,10 +56,11 @@ jobs:
       - name: Caché de Cargo
         uses: Swatinem/rust-cache@v2
 
+      # Sin `version`: la acción lee `packageManager` de package.json. Declararla aquí
+      # además de allí rompe el paso con ERR_PNPM_BAD_PM_VERSION (visto en la primera
+      # ejecución real: "Multiple versions of pnpm specified").
       - name: Node + pnpm
         uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - name: Node 20
         uses: actions/setup-node@v4
@@ -212,6 +213,30 @@ jobs:
             | tee ci-logs/19-tauri-build.log
 
       # --- Resultado --------------------------------------------------------
+      # Los logs quedan en el artefacto, pero para ver los errores hace falta abrirlos.
+      # Este paso extracta las líneas de error de cada log y las emite como anotaciones:
+      # así los fallos se leen en la propia página del run (y por API), sin descargar nada.
+      - name: Anotar los errores de todos los logs
+        if: always()
+        run: |
+          : > ci-logs/99-errores-resumen.log
+          for f in ci-logs/*.log; do
+            [ -f "$f" ] || continue
+            [ "$f" = "ci-logs/99-errores-resumen.log" ] && continue
+            grep -aE 'error(\[E[0-9]+\])?:|panicked at|could not compile|ERR_PNPM|Process completed with exit code' "$f" 2>/dev/null \
+              | head -15 | sed "s|^|$(basename "$f") |" >> ci-logs/99-errores-resumen.log || true
+          done
+          echo "--- resumen de errores ---"
+          cat ci-logs/99-errores-resumen.log
+          n=0
+          while IFS= read -r line; do
+            line=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g')
+            echo "::error title=resumen-ci::${line}"
+            n=$((n+1))
+            if [ "$n" -ge 40 ]; then break; fi
+          done < ci-logs/99-errores-resumen.log
+          echo "errores anotados: $n"
+
       # Se sube siempre, incluso con la ejecución en rojo: es justo cuando hace falta.
       - name: Subir logs de todos los pasos
         if: always()
