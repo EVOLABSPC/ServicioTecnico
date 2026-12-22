@@ -91,11 +91,14 @@ fn registry_key_path(device_path: &str) -> Result<String, HalError> {
     let trimmed = device_path.trim_start_matches(r"\\?\");
     let mut parts = trimmed.split('#');
 
-    let (Some(enumerator), Some(instance), Some(unique)) = (parts.next(), parts.next(), parts.next())
+    let (Some(enumerator), Some(instance), Some(unique)) =
+        (parts.next(), parts.next(), parts.next())
     else {
         return Err(HalError::Platform {
             operation: "report_descriptor",
-            detail: format!("la ruta del dispositivo no tiene forma de interfaz HID: {device_path}"),
+            detail: format!(
+                "la ruta del dispositivo no tiene forma de interfaz HID: {device_path}"
+            ),
         });
     };
 
