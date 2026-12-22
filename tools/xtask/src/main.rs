@@ -102,25 +102,54 @@ fn workspace_root() -> anyhow::Result<PathBuf> {
 /// Se usa `cargo metadata` en lugar de analizar texto de `cargo tree`: la
 /// información de `dep_kinds` distingue dependencias normales de `dev`/`build`
 /// sin ambigüedad, y además permite excluir el propio crate de pruebas.
+/// Ejecuta `cargo metadata` y devuelve su salida, con reintento sin red.
+///
+/// El primer intento va con `--offline` porque basta cuando la caché local ya tiene
+/// todos los crates del `Cargo.lock`, y así el gate no depende de la red. No siempre
+/// basta: en un runner recién creado puede faltar un crate que solo aparece como
+/// dependencia opcional de otra plataforma, y entonces `--offline` aborta con
+/// «attempting to make an HTTP request, but --offline was specified». Ese fallo no es
+/// una violación de R3, es un defecto del verificador: por eso se reintenta sin
+/// `--offline` antes de declarar el fallo.
+fn metadata_output(root: &Path) -> anyhow::Result<std::process::Output> {
+    let intento = |offline: bool| -> std::io::Result<std::process::Output> {
+        let mut command = Command::new(cargo());
+        command
+            .current_dir(root)
+            .args(["metadata", "--format-version", "1"]);
+        if offline {
+            command.arg("--offline");
+        }
+        command.output().and_then(|output| {
+            if output.status.success() {
+                Ok(output)
+            } else {
+                Err(std::io::Error::other(format!(
+                    "cargo metadata (offline={offline}) falló:\n{}",
+                    String::from_utf8_lossy(&output.stderr)
+                )))
+            }
+        })
+    };
+
+    con_reintento(intento).map_err(|error| anyhow::anyhow!("{error}"))
+}
+
+/// Política de reintento de `cargo metadata`: primero `--offline`, y solo si falla,
+/// sin `--offline`. Se aísla para poder probarla sin ejecutar cargo.
+fn con_reintento<T, E, F>(mut intento: F) -> Result<T, E>
+where
+    F: FnMut(bool) -> Result<T, E>,
+{
+    match intento(true) {
+        Ok(value) => Ok(value),
+        Err(_) => intento(false),
+    }
+}
+
 fn check_no_testkit() -> anyhow::Result<()> {
     let root = workspace_root()?;
-    let output = Command::new(cargo())
-        .current_dir(&root)
-        .args(["metadata", "--format-version", "1", "--offline"])
-        .output()
-        .or_else(|_| {
-            Command::new(cargo())
-                .current_dir(&root)
-                .args(["metadata", "--format-version", "1"])
-                .output()
-        })?;
-
-    if !output.status.success() {
-        anyhow::bail!(
-            "cargo metadata falló:\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-    }
+    let output = metadata_output(&root)?;
 
     let metadata: serde_json::Value = serde_json::from_slice(&output.stdout)?;
 
@@ -396,6 +425,47 @@ mod tests {
         let root = workspace_root().expect("raíz del workspace");
         assert!(root.join(REGISTRY_PATH).is_file(), "falta {REGISTRY_PATH}");
         assert!(root.join(EVIDENCE_ROOT).is_dir(), "falta {EVIDENCE_ROOT}");
+    }
+
+    #[test]
+    fn el_reintento_de_cargo_metadata_usa_el_segundo_modo_solo_si_falla_el_primero() {
+        let mut modos = Vec::new();
+        let resultado = con_reintento(|offline: bool| {
+            modos.push(offline);
+            if offline {
+                Err("sin caché local")
+            } else {
+                Ok("metadata")
+            }
+        });
+
+        assert_eq!(resultado, Ok("metadata"));
+        assert_eq!(modos, vec![true, false]);
+    }
+
+    #[test]
+    fn el_reintento_de_cargo_metadata_no_repite_si_el_primer_modo_basta() {
+        let mut modos = Vec::new();
+        let resultado = con_reintento(|offline: bool| {
+            modos.push(offline);
+            Ok::<_, &str>("metadata")
+        });
+
+        assert_eq!(resultado, Ok("metadata"));
+        assert_eq!(modos, vec![true]);
+    }
+
+    #[test]
+    fn el_reintento_propaga_el_error_del_segundo_modo() {
+        let resultado = con_reintento(|offline: bool| -> Result<(), &'static str> {
+            if offline {
+                Err("offline")
+            } else {
+                Err("en línea")
+            }
+        });
+
+        assert_eq!(resultado, Err("en línea"));
     }
 
     #[test]
