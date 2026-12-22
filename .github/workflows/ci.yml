@@ -276,7 +276,12 @@ jobs:
             [ -s "$f" ] || return 0
             label=$(basename "$f")
             if [ "$label" = "diag-check.log" ]; then
-              { echo "=== ${label} ==="; sed -n "1,${max}p" "$f" | sed 's/\r$//'; echo; } >> "$resumen"
+              # `--message-format=short` deja una línea por diagnóstico, pero la mitad son
+              # avisos de dependencias sin usar que no rompen nada: se quedan solo los
+              # errores para no gastar el presupuesto de la anotación en ruido.
+              { echo "=== ${label} (solo errores) ==="
+                grep -aE ': error' "$f" | head -"$max" | sed 's/\r$//'
+                echo; } >> "$resumen"
               return 0
             fi
             primera=$(grep -anE '^(error(\[E[0-9]+\])?:|FALLO|FAILED|failures:|---- )|panicked at|test result: FAILED|attempting to make an HTTP request|== cargo' "$f" | head -1 | cut -d: -f1 || true)
@@ -289,18 +294,22 @@ jobs:
             } >> "$resumen"
           }
 
-          bloques ci-logs/diag-check.log 130
-          for f in ci-logs/08-check-evo-core.log \
+          # Orden: primero el diagnóstico global y luego los logs que más veces han
+          # fallado sin dejar rastro (clippy, pruebas, denegación de tipos, Tauri y
+          # cargo-deny); los `cargo check` por crate van al final porque su error ya
+          # aparece en el diagnóstico compacto.
+          bloques ci-logs/diag-check.log 60
+          for f in ci-logs/12-clippy.log \
+                   ci-logs/13-rust-tests.log \
+                   ci-logs/18-gen-types.log \
+                   ci-logs/19-tauri-build.log \
+                   ci-logs/20-cargo-deny.log \
+                   ci-logs/08-check-evo-core.log \
                    ci-logs/09-check-evo-signal.log \
                    ci-logs/10-check-evo-protocols.log \
                    ci-logs/11-check-evo-registry.log \
-                   ci-logs/12-clippy.log \
-                   ci-logs/13-rust-tests.log \
-                   ci-logs/17-check-no-testkit.log \
-                   ci-logs/18-gen-types.log \
-                   ci-logs/19-tauri-build.log \
-                   ci-logs/20-cargo-deny.log; do
-            bloques "$f" 40
+                   ci-logs/17-check-no-testkit.log; do
+            bloques "$f" 60
           done
 
           echo "--- resumen de errores ---"
