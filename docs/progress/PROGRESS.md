@@ -25,7 +25,7 @@
 | Especificación archivada + `AGENTS.md` | Implementado |
 | Workspace Rust (11 crates, reglas de dependencia) | Pendiente de compilación y ejecución en Windows |
 | `evo-core` (`AppInfo`) y `evo-app` (`app_info`) | Pendiente de compilación; pruebas escritas, no ejecutadas |
-| `evo-hal::report_descriptor` (Win32) | Pendiente de compilación y validación física |
+| `evo-hal::report_descriptor` (registro de Windows) | Compilado en CI; ejecución pendiente de validación física (riesgo 20) |
 | `evo-probe list` / `descriptor` | Pendiente de compilación y validación física |
 | `evo-capture` (esqueleto honesto) | Implementado como esqueleto declarado (no graba nada) |
 | `xtask` (check-compat, check-no-testkit, gen-types, release-checklist) | Pendiente de compilación |

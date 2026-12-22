@@ -16,7 +16,7 @@ obtener el **descriptor de reporte HID** (base de las capacidades de un mando ge
 | Enumeración | `hidapi::HidApi::new()` + `api.device_list()` | Da VID, PID, fabricante, producto, serie, número de release, `usage_page`, `usage`, interfaz y tipo de bus. Es lo que usa `evo-probe list`. |
 | Lectura | `HidDevice::read_timeout()` en un hilo por dispositivo | Lectura bloqueante con timeout: sin *busy-wait*, sin async, cancelable al desconectar. |
 | Escritura | `HidDevice::write()` desde el `OutputPort` con lista blanca (Fase 5) | Único punto de escritura; auditado. |
-| **Descriptor de reporte** | **`HidP_GetReportDescriptor` de `hid.dll`** vía crate `windows` | La API pública de `hidapi` que se ha decidido usar no expone el descriptor. `HidP_*` es la API documentada de Microsoft para ello. Implementado en `crates/evo-hal/src/windows_hid.rs`. |
+| **Descriptor de reporte** | **Copia del descriptor en el registro de Windows** (`...\Enum\<dispositivo>\Device Parameters` → `Report Descriptor`, `REG_BINARY`) | `hidapi` no expone el descriptor y `HidP_GetReportDescriptor` **no existe** en `hid.dll` (lo confirmó la primera compilación en CI); `IOCTL_HID_GET_REPORT_DESCRIPTOR` es `METHOD_NEITHER` y el controlador HID la rechaza en modo usuario. Decisión revisada en el ADR-0007. Implementado en `crates/evo-hal/src/windows_hid.rs`. |
 | Hotplug | **No** depende de `hidapi`: `CM_Register_Notification` (spike S3) | `hidapi` no notifica cambios de topología; hay que escuchar al PnP. |
 
 ### Consecuencia arquitectónica
@@ -28,10 +28,11 @@ confinado y auditable, y las herramientas de campo consumen una función segura:
 
 ### Modo de apertura del dispositivo (política de solo lectura)
 
-Para consultar el descriptor se abre el dispositivo con `CreateFileW` y
-`FILE_SHARE_READ | FILE_SHARE_WRITE`, sin escritura. Es la opción menos intrusiva posible y
-respeta la política §5. Si el dispositivo está acaparado por otra aplicación, la apertura falla
-y se devuelve un error con la ruta afectada para que el técnico sepa qué cerrar.
+**Revisión 2026-12-22**: ya no se abre el dispositivo. Al leer la copia del descriptor desde el
+registro, la consulta no pide handle ni compite con la aplicación del técnico: es la opción
+menos intrusiva posible y cumple el §5 por construcción. Si el sistema no guardó el descriptor,
+la función devuelve `HalError::NotExposed` y `evo-probe` lo informa como «sin descriptor», no
+como fallo de plataforma.
 
 ## Lo que **no** se ha podido verificar (honestidad)
 

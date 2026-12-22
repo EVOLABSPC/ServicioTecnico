@@ -13,7 +13,8 @@ reporte**, nunca a partir de suposiciones.
 
 ## Cómo se construyen las capacidades
 
-1. Leer el descriptor de reporte con `evo_hal::report_descriptor` (`HidP_GetReportDescriptor`).
+1. Leer el descriptor de reporte con `evo_hal::report_descriptor` (copia en el registro de
+   Windows; si el sistema no la tiene, `NotExposed` y no hay capacidades que declarar).
 2. Parsear los *items* HID (colecciones de uso, report IDs, campos de entrada).
 3. Contar botones (report size 1) y ejes (report size > 1) por report ID.
 4. Declarar en `Capabilities` exactamente eso, con `limitations` = "controles identificados por
