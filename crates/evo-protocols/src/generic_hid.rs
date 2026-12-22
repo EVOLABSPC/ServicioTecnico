@@ -454,14 +454,12 @@ impl ProtocolAdapter for GenericHidAdapter {
         // Longitud **completa** del reporte declarado más pequeño (más su byte de ID si lo
         // lleva). `parse` sí tolera recortes: decodifica lo que llegó y no inventa el resto,
         // porque un mismo dispositivo puede emitir informes de distinta longitud.
-        let smallest = self
-            .descriptor
+        self.descriptor
             .report_ids()
             .into_iter()
             .map(|id| self.bytes_needed(id) + usize::from(u8::from(id != 0)))
             .min()
-            .unwrap_or(0);
-        smallest
+            .unwrap_or(0)
     }
 
     fn accepts_report_id(&self, report_id: Option<u8>) -> bool {
