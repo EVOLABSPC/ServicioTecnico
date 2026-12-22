@@ -298,19 +298,17 @@ jobs:
           # fallado sin dejar rastro (clippy, pruebas, denegación de tipos, Tauri y
           # cargo-deny); los `cargo check` por crate van al final porque su error ya
           # aparece en el diagnóstico compacto.
-          bloques ci-logs/diag-check.log 60
-          for f in ci-logs/12-clippy.log \
-                   ci-logs/13-rust-tests.log \
-                   ci-logs/18-gen-types.log \
-                   ci-logs/19-tauri-build.log \
-                   ci-logs/20-cargo-deny.log \
-                   ci-logs/08-check-evo-core.log \
-                   ci-logs/09-check-evo-signal.log \
-                   ci-logs/10-check-evo-protocols.log \
-                   ci-logs/11-check-evo-registry.log \
-                   ci-logs/17-check-no-testkit.log; do
-            bloques "$f" 60
-          done
+          # Orden por valor de diagnóstico, no por número de paso: primero los logs que
+          # llevan más ejecuciones fallando sin dejar rastro y al final el resumen
+          # compacto. El mensaje de una anotación se corta hacia los 15 KB, así que cada
+          # bloque se limita a 25 líneas para que quepan todos.
+          bloques ci-logs/19-tauri-build.log 25
+          bloques ci-logs/20-cargo-deny.log 25
+          bloques ci-logs/12-clippy.log 25
+          bloques ci-logs/13-rust-tests.log 25
+          bloques ci-logs/18-gen-types.log 15
+          bloques ci-logs/17-check-no-testkit.log 15
+          bloques ci-logs/diag-check.log 30
 
           echo "--- resumen de errores ---"
           cat "$resumen"
