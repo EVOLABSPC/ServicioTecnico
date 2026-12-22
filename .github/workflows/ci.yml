@@ -218,9 +218,16 @@ jobs:
 
       - name: Auditoría de dependencias y licencias (cargo-deny)
         if: always()
+        # Sin `set -e`: se quieren ver los tres pasos del diagnóstico aunque falle uno.
+        # `cargo fetch --locked` va antes porque `cargo deny` trabaja sobre la caché
+        # local y en un runner recién creado puede faltar algún crate del `Cargo.lock`.
         run: |
           set -o pipefail
-          cargo deny check 2>&1 | tee ci-logs/20-cargo-deny.log
+          : > ci-logs/20-cargo-deny.log
+          cargo deny --version 2>&1 | tee -a ci-logs/20-cargo-deny.log \
+            || cargo install --locked cargo-deny 2>&1 | tee -a ci-logs/20-cargo-deny.log
+          cargo fetch --locked 2>&1 | tee -a ci-logs/20-cargo-deny.log
+          cargo deny check 2>&1 | tee -a ci-logs/20-cargo-deny.log
 
       # --- Aplicación -------------------------------------------------------
       - name: Build de la app Tauri (debug, sin instalador)
@@ -256,7 +263,10 @@ jobs:
               [ -n "$cuerpo" ] && echo "::error title=${label}::${cuerpo}"
               return 0
             fi
-            primera=$(grep -anE '^error(\[E[0-9]+\])?:' "$f" | head -1 | cut -d: -f1 || true)
+            # El patrón cubre los tres lenguajes de error que hay en el repo: rustc/clippy
+            # (`error[E0603]: ...`), las tareas xtask (`FALLO: ...`) y cargo test
+            # (`failures:`, `panicked at`, `test result: FAILED`).
+            primera=$(grep -anE '^(error(\[E[0-9]+\])?:|FALLO|FAILED|failures:|---- )|panicked at|test result: FAILED|attempting to make an HTTP request' "$f" | head -1 | cut -d: -f1 || true)
             [ -n "$primera" ] || return 0
             fin=$((primera + max - 1))
             cuerpo=$(sed -n "${primera},${fin}p" "$f" | sed 's/\r$//' | sed 's/%/%25/g' \
@@ -276,7 +286,9 @@ jobs:
                    ci-logs/12-clippy.log \
                    ci-logs/13-rust-tests.log \
                    ci-logs/17-check-no-testkit.log \
-                   ci-logs/18-gen-types.log; do
+                   ci-logs/18-gen-types.log \
+                   ci-logs/19-tauri-build.log \
+                   ci-logs/20-cargo-deny.log; do
             emitir_bloque "$f" 40
           done
 
