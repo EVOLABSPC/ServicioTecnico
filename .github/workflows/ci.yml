@@ -225,11 +225,19 @@ jobs:
             [ -f "$f" ] || continue
             [ "$f" = "ci-logs/99-errores-resumen.log" ] && continue
             base=$(basename "$f")
-            # Se quitan los códigos ANSI y se ancla la búsqueda al inicio de línea: así no
-            # se confunden las palabras "error" que aparecen dentro de un diff de rustfmt.
-            sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' "$f" 2>/dev/null \
-              | grep -aE '^error(\[E[0-9]+\])?:|^ *--> |^panicked at|^Error: ' -A 4 \
-              | head -80 | sed "s|^|$base |" >> ci-logs/99-errores-resumen.log || true
+            # Se quitan los códigos ANSI: ensucian el log y rompen la extracción.
+            clean="ci-logs/.limpio-$base"
+            sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' "$f" > "$clean" 2>/dev/null || continue
+            # Primer bloque de error con 24 líneas de contexto: es lo que hace falta para
+            # entender un fallo de compilación (mensaje, ubicación y código citado).
+            primera=$(grep -anE '^error(\[E[0-9]+\])?:' "$clean" | head -1 | cut -d: -f1)
+            if [ -n "$primera" ]; then
+              fin=$((primera + 24))
+              sed -n "${primera},${fin}p" "$clean" | sed "s|^|$base |" >> ci-logs/99-errores-resumen.log
+            fi
+            # Y todas las líneas sueltas de error (una por fallo, sin repetir el bloque).
+            grep -anE '^error(\[E[0-9]+\])?:|^panicked at|^Error: |^ERR_PNPM' "$clean" \
+              | head -12 | cut -d: -f2- | sed "s|^|$base |" >> ci-logs/99-errores-resumen.log || true
           done
           echo "--- resumen de errores ---"
           cat ci-logs/99-errores-resumen.log
