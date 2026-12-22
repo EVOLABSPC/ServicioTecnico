@@ -41,6 +41,12 @@ pub const READ_ONLY: [OutputCommandKind; 0] = [];
 /// mano; está marcado en el informe de la Fase 1A como decisión pendiente.
 pub const MAX_PULSE_MS: u32 = 2_000;
 
+// Invariante de diseño comprobada en **tiempo de compilación**: el techo provisional debe
+// ser positivo (un pulso de duración cero no tendría sentido) y no pasar de 5 s (el mando
+// no debe quedarse vibrando). Antes era un `#[test]` que solo comparaba constantes; subirlo
+// aquí es más estricto: rompe el build en lugar de una prueba.
+const _: () = assert!(MAX_PULSE_MS > 0 && MAX_PULSE_MS <= 5_000);
+
 /// ¿La ruta de escritura real existe en este entregable?
 ///
 /// `false` en la Fase 1A: `evo-hal` todavía no tiene `OutputPort`. Mantener esta constante
@@ -141,7 +147,9 @@ mod tests {
 
     #[test]
     fn write_path_is_not_implemented_in_phase_1a() {
-        assert!(!WRITE_PATH_IMPLEMENTED);
+        // No se afirma `!WRITE_PATH_IMPLEMENTED` como aserción aparte (clippy lo rechaza
+        // por ser una condición constante): la propia llamada lo demuestra, porque
+        // `ensure_write_path` devuelve Ok en cuanto esa constante pase a `true`.
         let error = ensure_write_path().expect_err("no debe haber escritura");
         assert!(error.to_string().contains("solo lectura"));
     }
@@ -166,8 +174,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn pulse_ceiling_is_conservative_and_documented() {
-        assert!(MAX_PULSE_MS > 0 && MAX_PULSE_MS <= 5_000);
-    }
 }
