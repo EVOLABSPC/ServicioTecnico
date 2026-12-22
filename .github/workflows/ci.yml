@@ -25,7 +25,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CARGO_TERM_COLOR: always
+  # Sin color: los códigos ANSI ensucian los logs y rompen la extracción de errores.
+  CARGO_TERM_COLOR: never
   RUST_BACKTRACE: 1
   # Compilación más rápida en CI sin cambiar el comportamiento del producto.
   CARGO_INCREMENTAL: 0
@@ -223,8 +224,12 @@ jobs:
           for f in ci-logs/*.log; do
             [ -f "$f" ] || continue
             [ "$f" = "ci-logs/99-errores-resumen.log" ] && continue
-            grep -aE 'error(\[E[0-9]+\])?:|panicked at|could not compile|ERR_PNPM|Process completed with exit code' "$f" 2>/dev/null \
-              | head -15 | sed "s|^|$(basename "$f") |" >> ci-logs/99-errores-resumen.log || true
+            base=$(basename "$f")
+            # Se quitan los códigos ANSI y se ancla la búsqueda al inicio de línea: así no
+            # se confunden las palabras "error" que aparecen dentro de un diff de rustfmt.
+            sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' "$f" 2>/dev/null \
+              | grep -aE '^error(\[E[0-9]+\])?:|^ *--> |^panicked at|^Error: ' -A 4 \
+              | head -80 | sed "s|^|$base |" >> ci-logs/99-errores-resumen.log || true
           done
           echo "--- resumen de errores ---"
           cat ci-logs/99-errores-resumen.log
