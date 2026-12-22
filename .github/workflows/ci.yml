@@ -223,19 +223,32 @@ jobs:
         # local y en un runner recién creado puede faltar algún crate del `Cargo.lock`.
         run: |
           set -o pipefail
-          : > ci-logs/20-cargo-deny.log
-          cargo deny --version 2>&1 | tee -a ci-logs/20-cargo-deny.log \
-            || cargo install --locked cargo-deny 2>&1 | tee -a ci-logs/20-cargo-deny.log
-          cargo fetch --locked 2>&1 | tee -a ci-logs/20-cargo-deny.log
-          cargo deny check 2>&1 | tee -a ci-logs/20-cargo-deny.log
+          log=ci-logs/20-cargo-deny.log
+          : > "$log"
+          echo "== cargo: $(command -v cargo || echo NO-ENCONTRADO)" >> "$log"
+          echo "== cargo-deny: $(command -v cargo-deny || echo NO-ENCONTRADO)" >> "$log"
+          if ! cargo deny --version >> "$log" 2>&1; then
+            echo "== cargo-deny no responde: se instala con cargo install --locked ==" >> "$log"
+            cargo install --locked cargo-deny >> "$log" 2>&1 || true
+          fi
+          cargo fetch --locked >> "$log" 2>&1 || true
+          cargo deny check 2>&1 | tee -a "$log"
 
       # --- Aplicación -------------------------------------------------------
       - name: Build de la app Tauri (debug, sin instalador)
         if: always()
+        # El CLI de Tauri busca `tauri.conf.json` en el directorio actual o en un
+        # subdirectorio, así que hay que lanzarlo desde `apps/desktop/src-tauri` (donde
+        # está el fichero). Ejecutado desde `ui` abortaba con «Couldn't recognize the
+        # current folder as a Tauri project». El binario se resuelve por PATH desde el
+        # paquete `ui`, que es quien declara `@tauri-apps/cli`.
         run: |
           set -o pipefail
-          pnpm --filter evo-controller-lab-ui tauri build --debug --no-bundle 2>&1 \
-            | tee ci-logs/19-tauri-build.log
+          export PATH="$GITHUB_WORKSPACE/apps/desktop/ui/node_modules/.bin:$GITHUB_WORKSPACE/node_modules/.bin:$PATH"
+          command -v tauri > ci-logs/19-tauri-build.log 2>&1 || true
+          cd apps/desktop/src-tauri
+          tauri build --debug --no-bundle 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/ci-logs/19-tauri-build.log"
 
       # --- Resultado --------------------------------------------------------
       # Los logs quedan en el artefacto, pero para ver los errores hace falta abrirlos.
@@ -250,35 +263,33 @@ jobs:
           # Este paso es de reporte: nunca debe hacer fallar la ejecución por su script
           # (el runner lanza bash con -e y un grep sin coincidencias lo abortaría).
           set +e
-          : > ci-logs/99-errores-resumen.log
+          resumen=ci-logs/99-errores-resumen.log
+          : > "$resumen"
 
-          emitir_bloque() {
+          # Extrae de un log el primer bloque de error. El patrón cubre los tres
+          # lenguajes de error que hay en el repo: rustc/clippy (`error[E0603]: ...`),
+          # las tareas xtask (`FALLO: ...`) y cargo test (`failures:`, `panicked at`,
+          # `test result: FAILED`). También recoge los diagnósticos propios de
+          # cargo-deny y el detalle de `cargo metadata --offline`.
+          bloques() {
             f="$1"; max="$2"
-            [ -f "$f" ] || return 0
+            [ -s "$f" ] || return 0
             label=$(basename "$f")
             if [ "$label" = "diag-check.log" ]; then
-              # Ya viene en formato compacto: se manda entero (hasta $max líneas).
-              cuerpo=$(sed -n "1,${max}p" "$f" | sed 's/\r$//' | sed 's/%/%25/g' \
-                | awk '{printf "%s%%0A", $0}' | sed 's/%0A$//')
-              [ -n "$cuerpo" ] && echo "::error title=${label}::${cuerpo}"
+              { echo "=== ${label} ==="; sed -n "1,${max}p" "$f" | sed 's/\r$//'; echo; } >> "$resumen"
               return 0
             fi
-            # El patrón cubre los tres lenguajes de error que hay en el repo: rustc/clippy
-            # (`error[E0603]: ...`), las tareas xtask (`FALLO: ...`) y cargo test
-            # (`failures:`, `panicked at`, `test result: FAILED`).
-            primera=$(grep -anE '^(error(\[E[0-9]+\])?:|FALLO|FAILED|failures:|---- )|panicked at|test result: FAILED|attempting to make an HTTP request' "$f" | head -1 | cut -d: -f1 || true)
+            primera=$(grep -anE '^(error(\[E[0-9]+\])?:|FALLO|FAILED|failures:|---- )|panicked at|test result: FAILED|attempting to make an HTTP request|== cargo' "$f" | head -1 | cut -d: -f1 || true)
             [ -n "$primera" ] || return 0
             fin=$((primera + max - 1))
-            cuerpo=$(sed -n "${primera},${fin}p" "$f" | sed 's/\r$//' | sed 's/%/%25/g' \
-              | awk '{printf "%s%%0A", $0}' | sed 's/%0A$//')
             {
               echo "=== ${label} ==="
               sed -n "${primera},${fin}p" "$f" | sed 's/\r$//'
-            } >> ci-logs/99-errores-resumen.log
-            echo "::error title=${label}::${cuerpo}"
+              echo
+            } >> "$resumen"
           }
 
-          emitir_bloque ci-logs/diag-check.log 130
+          bloques ci-logs/diag-check.log 130
           for f in ci-logs/08-check-evo-core.log \
                    ci-logs/09-check-evo-signal.log \
                    ci-logs/10-check-evo-protocols.log \
@@ -289,11 +300,19 @@ jobs:
                    ci-logs/18-gen-types.log \
                    ci-logs/19-tauri-build.log \
                    ci-logs/20-cargo-deny.log; do
-            emitir_bloque "$f" 40
+            bloques "$f" 40
           done
 
           echo "--- resumen de errores ---"
-          cat ci-logs/99-errores-resumen.log
+          cat "$resumen"
+
+          # UNA sola anotación con todo el resumen. GitHub descarta en silencio las
+          # anotaciones que pasan de ~10 por paso: con una anotación por log se perdían
+          # justo las de los últimos pasos (cargo-deny), que es donde quedaba la duda.
+          anotacion=$(sed 's/%/%25/g' "$resumen" | awk '{printf "%s%%0A", $0}' \
+            | sed 's/%0A$//' | cut -c1-55000)
+          [ -n "$anotacion" ] && echo "::error title=resumen-de-errores::${anotacion}"
+          exit 0
 
       # Se sube siempre, incluso con la ejecución en rojo: es justo cuando hace falta.
       - name: Subir logs de todos los pasos
@@ -323,7 +342,7 @@ jobs:
   # (b) el propio job se salta si el último commit ya lo generó él.
   # `cargo fmt --check` sigue existiendo en `verify` y es el que decide el verde.
   format-fix:
-    name: Formato automático (cargo fmt)
+    name: Formato y tipos generados (cargo fmt, ts-rs)
     if: >-
       github.event_name == 'push' &&
       startsWith(github.ref, 'refs/heads/arena/') &&
@@ -344,6 +363,28 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
+
+      # T5: los tipos TypeScript de `apps/desktop/ui/src/types-generated` los genera
+      # ts-rs al ejecutar los tests de `evo-core`. Se regeneran aquí, en el mismo
+      # runner, para que el `--check` del job `verify` compare contra bytes generados
+      # de verdad y no contra una transcripción manual.
+      - name: Regenerar tipos TypeScript (ts-rs)
+        shell: bash
+        run: cargo run -p xtask -- gen-types
+
+      - name: Commit y push de los tipos si hay algo que regenerar
+        shell: bash
+        run: |
+          set -e
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Tipos al día: no hay nada que commitear."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore(types): regenerar tipos ts-rs desde evo-core [skip ci]"
+          git push origin "HEAD:${GITHUB_REF#refs/heads/}"
 
       - name: cargo fmt --all
         shell: bash
