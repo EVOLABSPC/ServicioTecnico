@@ -1,9 +1,10 @@
 use std::fmt;
 use std::str::FromStr;
 
-use crate::axes::{AxisPresence, AxisId};
+use crate::axes::AxisPresence;
 use crate::buttons::{ButtonState, LogicalButton};
 use crate::error::EvoError;
+use crate::ids::AxisId;
 
 /// Tipo de conexión física del dispositivo.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
