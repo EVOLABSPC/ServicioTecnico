@@ -264,8 +264,15 @@ impl Parser {
                 if maximum < minimum {
                     return Err(malformed("Usage Maximum menor que Usage Minimum"));
                 }
-                for usage in minimum..=maximum {
-                    self.usages.push(usage);
+                // El mínimo ya entró en la lista al ver Usage Minimum: aquí se añade el
+                // resto del rango (min+1..=max). Antes se volvía a añadir el mínimo, así
+                // que el rango 1..4 quedaba como [1, 1, 2, 3, 4] y el cuarto botón se
+                // perdía mientras el primero se asignaba dos veces (ver la prueba
+                // `decoding_reads_buttons_axes_and_triggers_from_the_right_bits`).
+                if maximum > minimum {
+                    for usage in (minimum + 1)..=maximum {
+                        self.usages.push(usage);
+                    }
                 }
             },
             // Designadores, cadenas y delimitadores: no afectan a la decodificación.
