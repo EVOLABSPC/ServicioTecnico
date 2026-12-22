@@ -155,7 +155,9 @@ mod tests {
 
     #[test]
     fn centered_report_is_idle() {
-        let state = DualSenseAdapter.parse(&synthetic_centered()).expect("informe válido");
+        let state = DualSenseAdapter
+            .parse(&synthetic_centered())
+            .expect("informe válido");
         assert!(state.buttons.is_empty());
         assert_eq!(state.hat, Some(HatDirection::Neutral));
         assert_eq!(state.triggers.get(TriggerId::Left).map(|t| t.raw), Some(0));
@@ -168,7 +170,10 @@ mod tests {
         report[5] = 0xFF; // L2 al fondo
         report[6] = 0x01; // R2 apenas rozado
         let state = DualSenseAdapter.parse(&report).expect("informe válido");
-        assert_eq!(state.triggers.get(TriggerId::Left).map(|t| t.raw), Some(255));
+        assert_eq!(
+            state.triggers.get(TriggerId::Left).map(|t| t.raw),
+            Some(255)
+        );
         assert_eq!(state.triggers.get(TriggerId::Right).map(|t| t.raw), Some(1));
     }
 
@@ -208,7 +213,10 @@ mod tests {
         let state = DualSenseAdapter.parse(&report).expect("informe válido");
         let right = state.triggers.get(TriggerId::Right).expect("hay R2");
         assert!(right.pressed);
-        assert_eq!(right.raw, 0, "el click digital no altera el valor analógico");
+        assert_eq!(
+            right.raw, 0,
+            "el click digital no altera el valor analógico"
+        );
         assert!(state.buttons.is_pressed(LogicalButton::TriggerRight));
     }
 

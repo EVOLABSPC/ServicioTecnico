@@ -81,7 +81,7 @@ fn main() -> ExitCode {
         Err(error) => {
             eprintln!("error: {error:#}");
             ExitCode::FAILURE
-        }
+        },
     }
 }
 
@@ -251,7 +251,7 @@ fn emit<T: Serialize>(value: &T, pretty: bool, output: Option<&std::path::Path>)
             fs::write(path, json + "\n")
                 .with_context(|| format!("no se pudo escribir {}", path.display()))?;
             println!("volcado escrito en {}", path.display());
-        }
+        },
         None => println!("{json}"),
     }
     Ok(())

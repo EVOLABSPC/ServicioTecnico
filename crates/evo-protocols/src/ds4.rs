@@ -155,7 +155,9 @@ mod tests {
 
     #[test]
     fn centered_report_has_no_buttons_and_all_axes() {
-        let state = Ds4Adapter.parse(&synthetic_centered()).expect("informe válido");
+        let state = Ds4Adapter
+            .parse(&synthetic_centered())
+            .expect("informe válido");
         assert!(state.buttons.is_empty(), "botones: {:?}", state.buttons);
         assert_eq!(state.hat, Some(HatDirection::Neutral));
         for axis in AxisId::ALL {
@@ -229,9 +231,18 @@ mod tests {
 
     #[test]
     fn y_axes_declare_inverted_polarity_without_touching_the_bytes() {
-        assert_eq!(Ds4Adapter.axis_polarity(AxisId::LeftY), AxisPolarity::Inverted);
-        assert_eq!(Ds4Adapter.axis_polarity(AxisId::RightY), AxisPolarity::Inverted);
-        assert_eq!(Ds4Adapter.axis_polarity(AxisId::LeftX), AxisPolarity::Normal);
+        assert_eq!(
+            Ds4Adapter.axis_polarity(AxisId::LeftY),
+            AxisPolarity::Inverted
+        );
+        assert_eq!(
+            Ds4Adapter.axis_polarity(AxisId::RightY),
+            AxisPolarity::Inverted
+        );
+        assert_eq!(
+            Ds4Adapter.axis_polarity(AxisId::LeftX),
+            AxisPolarity::Normal
+        );
         assert!(Ds4Adapter.needs_polarity_fix());
     }
 
@@ -239,7 +250,10 @@ mod tests {
     fn short_or_foreign_reports_are_rejected() {
         let short = vec![0x01, 0x80, 0x80];
         let error = Ds4Adapter.parse(&short).expect_err("debe rechazarse");
-        assert!(matches!(error, EvoError::InvalidReport { adapter: "ds4", .. }));
+        assert!(matches!(
+            error,
+            EvoError::InvalidReport { adapter: "ds4", .. }
+        ));
 
         let mut wrong_id = synthetic_centered();
         wrong_id[0] = 0x11; // informe de Bluetooth, no soportado

@@ -141,7 +141,7 @@ impl ReportDescriptor {
                 // Local
                 2 => parser.local_item(tag, data)?,
                 // Reserved: se ignora, pero se documenta que se vio.
-                _ => {}
+                _ => {},
             }
         }
 
@@ -172,12 +172,7 @@ impl ReportDescriptor {
     /// Tamaño máximo de un reporte de entrada, en bytes (sin el byte de Report ID).
     #[must_use]
     pub fn max_report_bytes(&self) -> usize {
-        let max_bits = self
-            .bits_per_report
-            .values()
-            .copied()
-            .max()
-            .unwrap_or(0);
+        let max_bits = self.bits_per_report.values().copied().max().unwrap_or(0);
         (max_bits as usize).div_ceil(8)
     }
 
@@ -191,13 +186,17 @@ impl ReportDescriptor {
     /// Número de botones declarados en un reporte.
     #[must_use]
     pub fn button_count(&self, report_id: u8) -> usize {
-        self.fields_of(report_id).filter(|field| field.is_button()).count()
+        self.fields_of(report_id)
+            .filter(|field| field.is_button())
+            .count()
     }
 
     /// Ejes declarados en un reporte.
     #[must_use]
     pub fn axis_fields(&self, report_id: u8) -> Vec<&HidField> {
-        self.fields_of(report_id).filter(|field| field.is_axis()).collect()
+        self.fields_of(report_id)
+            .filter(|field| field.is_axis())
+            .collect()
     }
 
     /// Extrae el valor crudo de un campo, con extensión de signo si el rango es negativo.
@@ -244,7 +243,7 @@ impl Parser {
             0x9 => self.report_count = unsigned,
             // Physical min/max, unidad, exponente, Push/Pop: no cambian la decodificación
             // de controles y se ignoran a propósito.
-            _ => {}
+            _ => {},
         }
     }
 
@@ -256,7 +255,7 @@ impl Parser {
                 let minimum = unsigned as u16;
                 self.usage_minimum = Some(minimum);
                 self.usages.push(minimum);
-            }
+            },
             0x2 => {
                 let Some(minimum) = self.usage_minimum.take() else {
                     return Err(malformed("Usage Maximum sin Usage Minimum"));
@@ -268,9 +267,9 @@ impl Parser {
                 for usage in minimum..=maximum {
                     self.usages.push(usage);
                 }
-            }
+            },
             // Designadores, cadenas y delimitadores: no afectan a la decodificación.
-            _ => {}
+            _ => {},
         }
         Ok(())
     }
@@ -281,7 +280,7 @@ impl Parser {
             0x8 => self.push_input_fields(data),
             // Output (0x9), Feature (0xB), Collection (0xA) y End Collection (0xC):
             // no aportan campos de entrada.
-            _ => {}
+            _ => {},
         }
         self.usages.clear();
         self.usage_minimum = None;
@@ -423,11 +422,11 @@ impl GenericHidAdapter {
                     match trigger_for_field(field) {
                         Some(TriggerId::Left) => {
                             capabilities.left_trigger = evo_core::TriggerKind::Analog;
-                        }
+                        },
                         Some(TriggerId::Right) => {
                             capabilities.right_trigger = evo_core::TriggerKind::Analog;
-                        }
-                        None => {}
+                        },
+                        None => {},
                     }
                 }
             }
@@ -662,7 +661,11 @@ mod tests {
         let descriptor = ReportDescriptor::parse(&synthetic_descriptor()).expect("válido");
         assert_eq!(descriptor.report_ids(), vec![1]);
         assert_eq!(descriptor.button_count(1), 4);
-        assert_eq!(descriptor.axis_fields(1).len(), 4, "dos ejes y dos gatillos");
+        assert_eq!(
+            descriptor.axis_fields(1).len(),
+            4,
+            "dos ejes y dos gatillos"
+        );
         // 4 bits de botones + 4 de relleno + 2 ejes de 8 bits + 2 gatillos de 8 bits = 5 bytes.
         assert_eq!(descriptor.max_report_bytes(), 5);
     }
@@ -711,13 +714,19 @@ mod tests {
         assert!(!state.buttons.is_pressed(LogicalButton::FaceEast));
 
         let left_x = state.axes.get(AxisId::LeftX).expect("hay X");
-        assert_eq!((left_x.raw, left_x.raw_min, left_x.raw_max), (-127, -127, 127));
+        assert_eq!(
+            (left_x.raw, left_x.raw_min, left_x.raw_max),
+            (-127, -127, 127)
+        );
         let left_y = state.axes.get(AxisId::LeftY).expect("hay Y");
         assert_eq!(left_y.raw, 127);
 
         let left = state.triggers.get(TriggerId::Left).expect("hay Brake");
         assert_eq!((left.raw, left.raw_max), (10, 255));
-        let right = state.triggers.get(TriggerId::Right).expect("hay Accelerator");
+        let right = state
+            .triggers
+            .get(TriggerId::Right)
+            .expect("hay Accelerator");
         assert_eq!(right.raw, 200);
     }
 
@@ -739,7 +748,13 @@ mod tests {
         let adapter = synthetic_adapter();
         let report = vec![0x02, 0x00, 0x00, 0x00, 0x00];
         let error = adapter.parse(&report).expect_err("ID no declarado");
-        assert!(matches!(error, EvoError::InvalidReport { adapter: "generic_hid", .. }));
+        assert!(matches!(
+            error,
+            EvoError::InvalidReport {
+                adapter: "generic_hid",
+                ..
+            }
+        ));
         assert!(adapter.accepts_report_id(Some(1)));
         assert!(!adapter.accepts_report_id(Some(2)));
         assert!(!adapter.accepts_report_id(None));

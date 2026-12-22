@@ -49,9 +49,15 @@ mod tests {
         }
 
         let mean = noise.mean().expect("hay muestras");
-        assert!(mean.abs() < 0.02, "la media debería quedar cerca del centro: {mean}");
+        assert!(
+            mean.abs() < 0.02,
+            "la media debería quedar cerca del centro: {mean}"
+        );
         let sigma = noise.std_dev().expect("hay muestras");
-        assert!(sigma > 0.0 && sigma < 0.02, "sigma fuera de lo esperado: {sigma}");
+        assert!(
+            sigma > 0.0 && sigma < 0.02,
+            "sigma fuera de lo esperado: {sigma}"
+        );
     }
 
     /// Guardia de arquitectura (§4.2): esta capa es pura. Si alguien añade una

@@ -143,7 +143,10 @@ mod tests {
                 .into_iter()
                 .filter(|entry| entry.adapter == adapter_id)
                 .count();
-            assert_eq!(entries, 1, "{adapter_id} aparece {entries} veces en SUPPORT");
+            assert_eq!(
+                entries, 1,
+                "{adapter_id} aparece {entries} veces en SUPPORT"
+            );
         }
     }
 

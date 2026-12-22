@@ -51,7 +51,9 @@ impl DeviceId {
     /// historial es manual (riesgo 17 de `docs/architecture/risks.md`).
     #[must_use]
     pub fn identity_is_stable(&self) -> bool {
-        self.serial.as_ref().is_some_and(|serial| !serial.trim().is_empty())
+        self.serial
+            .as_ref()
+            .is_some_and(|serial| !serial.trim().is_empty())
     }
 }
 

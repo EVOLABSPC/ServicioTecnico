@@ -68,7 +68,7 @@ impl DeviceDescriptor {
         match self.manufacturer.as_deref() {
             Some(manufacturer) if !manufacturer.trim().is_empty() => {
                 format!("{name} ({manufacturer}, {})", self.id.vid_pid())
-            }
+            },
             _ => format!("{name} ({})", self.id.vid_pid()),
         }
     }
@@ -79,8 +79,10 @@ mod tests {
     use super::*;
 
     fn descriptor(compat: CompatStatus, adapter: Option<AdapterId>) -> DeviceDescriptor {
-        let mut descriptor =
-            DeviceDescriptor::new(DeviceId::new(0x054C, 0x09CC, None, 0, "path"), ConnectionKind::Usb);
+        let mut descriptor = DeviceDescriptor::new(
+            DeviceId::new(0x054C, 0x09CC, None, 0, "path"),
+            ConnectionKind::Usb,
+        );
         descriptor.compat = compat;
         descriptor.adapter = adapter;
         descriptor

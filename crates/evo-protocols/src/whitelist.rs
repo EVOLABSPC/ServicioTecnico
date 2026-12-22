@@ -114,7 +114,10 @@ mod tests {
     #[test]
     fn adapters_without_physical_validation_write_nothing() {
         for adapter in [AdapterId::Ds3, AdapterId::SwitchPro, AdapterId::GenericHid] {
-            assert!(allowed_commands(adapter).is_empty(), "{adapter} no debe escribir");
+            assert!(
+                allowed_commands(adapter).is_empty(),
+                "{adapter} no debe escribir"
+            );
             let result = validate(adapter, &command(OutputCommandKind::Rumble));
             assert!(result.is_err(), "{adapter} aceptó un comando de vibración");
         }

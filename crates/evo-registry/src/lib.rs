@@ -226,8 +226,9 @@ impl Registry {
             let label = device.id.clone();
 
             if label.trim().is_empty() || !label.chars().all(is_slug_char) {
-                entry_problems
-                    .push(format!("id inválido «{label}»: usa minúsculas, dígitos y guiones"));
+                entry_problems.push(format!(
+                    "id inválido «{label}»: usa minúsculas, dígitos y guiones"
+                ));
             }
             if !seen_ids.insert(label.clone()) {
                 entry_problems.push(format!("id duplicado: «{label}»"));
@@ -247,7 +248,7 @@ impl Registry {
                         device.vid
                     ));
                     0
-                }
+                },
             };
             let pid = match to_u16(device.pid) {
                 Some(pid) => pid,
@@ -257,7 +258,7 @@ impl Registry {
                         device.pid
                     ));
                     0
-                }
+                },
             };
             if device.vid <= u32::from(u16::MAX) && device.pid <= u32::from(u16::MAX) {
                 if let Some(previous) = seen_pairs.insert((vid, pid), label.clone()) {
@@ -283,7 +284,7 @@ impl Registry {
                         if !connection.contains(&kind) {
                             connection.push(kind);
                         }
-                    }
+                    },
                     Err(error) => entry_problems.push(format!("«{label}»: {error}")),
                 }
             }
@@ -417,7 +418,7 @@ fn device_family(value: &str, label: &str, problems: &mut Vec<String>) -> Device
         Err(error) => {
             problems.push(format!("«{label}»: {error}"));
             DeviceFamily::default()
-        }
+        },
     }
 }
 
@@ -427,7 +428,7 @@ fn compat_status(value: &str, label: &str, problems: &mut Vec<String>) -> Compat
         Err(error) => {
             problems.push(format!("«{label}»: {error}"));
             CompatStatus::default()
-        }
+        },
     }
 }
 
@@ -438,7 +439,7 @@ fn adapter_id(value: Option<&str>, label: &str, problems: &mut Vec<String>) -> O
         Err(error) => {
             problems.push(format!("«{label}»: {error}"));
             None
-        }
+        },
     }
 }
 
@@ -604,7 +605,8 @@ notes = "Entrada sintética para pruebas; no describe hardware real."
 
     #[test]
     fn broken_toml_is_reported_as_such() {
-        let error = Registry::from_toml_str("schema_version = 1\n[[device]\n").expect_err("TOML roto");
+        let error =
+            Registry::from_toml_str("schema_version = 1\n[[device]\n").expect_err("TOML roto");
         assert!(matches!(error, RegistryError::Toml { .. }));
     }
 
@@ -631,7 +633,10 @@ status = "pending_validation"
     fn duplicate_ids_are_rejected() {
         let text = with_second_device("prueba-sintetica", "0x1235", "0x5679");
         let error = Registry::from_toml_str(&text).expect_err("id duplicado");
-        assert!(error.to_string().contains("id duplicado"), "mensaje: {error}");
+        assert!(
+            error.to_string().contains("id duplicado"),
+            "mensaje: {error}"
+        );
     }
 
     #[test]
@@ -646,10 +651,17 @@ status = "pending_validation"
 
     #[test]
     fn implemented_without_adapter_is_rejected() {
-        let text = MINIMAL.replace("status = \"pending_validation\"", "status = \"implemented\"")
+        let text = MINIMAL
+            .replace(
+                "status = \"pending_validation\"",
+                "status = \"implemented\"",
+            )
             .replace("adapter = \"ds4\"\n", "");
         let error = Registry::from_toml_str(&text).expect_err("implemented sin adaptador");
-        assert!(error.to_string().contains("exige declarar el adaptador"), "mensaje: {error}");
+        assert!(
+            error.to_string().contains("exige declarar el adaptador"),
+            "mensaje: {error}"
+        );
     }
 
     #[test]
@@ -661,28 +673,41 @@ status = "pending_validation"
         let RegistryError::Invalid { problems, .. } = &error else {
             panic!("se esperaba RegistryError::Invalid, llegó {error:?}");
         };
-        assert!(problems.iter().any(|problem| problem.contains("familia desconocida")));
-        assert!(problems.iter().any(|problem| problem.contains("fuera de rango")));
+        assert!(problems
+            .iter()
+            .any(|problem| problem.contains("familia desconocida")));
+        assert!(problems
+            .iter()
+            .any(|problem| problem.contains("fuera de rango")));
     }
 
     #[test]
     fn adapter_without_pending_status_is_flagged() {
         let text = MINIMAL.replace("status = \"pending_validation\"", "status = \"detected\"");
         let error = Registry::from_toml_str(&text).expect_err("adaptador con estado detected");
-        assert!(error.to_string().contains("declara adaptador"), "mensaje: {error}");
+        assert!(
+            error.to_string().contains("declara adaptador"),
+            "mensaje: {error}"
+        );
     }
 
     #[test]
     fn adapter_must_match_the_family() {
         let text = MINIMAL.replace("family = \"ds4\"", "family = \"xinput\"");
         let error = Registry::from_toml_str(&text).expect_err("adaptador incoherente");
-        assert!(error.to_string().contains("no corresponde a la familia"), "mensaje: {error}");
+        assert!(
+            error.to_string().contains("no corresponde a la familia"),
+            "mensaje: {error}"
+        );
     }
 
     #[test]
     fn empty_registry_is_invalid() {
         let error = Registry::from_toml_str("schema_version = 1\n").expect_err("registro vacío");
-        assert!(error.to_string().contains("ninguna entrada"), "mensaje: {error}");
+        assert!(
+            error.to_string().contains("ninguna entrada"),
+            "mensaje: {error}"
+        );
     }
 
     #[test]

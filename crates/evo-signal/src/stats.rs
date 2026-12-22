@@ -224,8 +224,14 @@ mod tests {
     fn median_of_intervals_keeps_observed_values() {
         assert_eq!(median_u64(&[]), None);
         assert_eq!(median_u64(&[4_000_000]), Some(4_000_000));
-        assert_eq!(median_u64(&[5_000_000, 4_000_000, 9_000_000]), Some(5_000_000));
+        assert_eq!(
+            median_u64(&[5_000_000, 4_000_000, 9_000_000]),
+            Some(5_000_000)
+        );
         // Par: se devuelve el central inferior (4 ms), no el promedio.
-        assert_eq!(median_u64(&[8_000_000, 4_000_000, 6_000_000, 5_000_000]), Some(5_000_000));
+        assert_eq!(
+            median_u64(&[8_000_000, 4_000_000, 6_000_000, 5_000_000]),
+            Some(5_000_000)
+        );
     }
 }

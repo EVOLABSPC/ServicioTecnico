@@ -111,13 +111,7 @@ pub struct TriggerSample {
 impl TriggerSample {
     /// Construye una muestra normalizada de gatillo.
     #[must_use]
-    pub const fn new(
-        raw: i32,
-        raw_min: i32,
-        raw_max: i32,
-        norm: f32,
-        pressed: bool,
-    ) -> Self {
+    pub const fn new(raw: i32, raw_min: i32, raw_max: i32, norm: f32, pressed: bool) -> Self {
         Self {
             raw,
             raw_min,

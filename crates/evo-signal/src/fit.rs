@@ -143,7 +143,10 @@ mod tests {
         for step in 0..5 {
             fit.push(f64::from(step), 0.25);
         }
-        assert!(fit.r_squared().is_none(), "sin variación en y el R² no se define");
+        assert!(
+            fit.r_squared().is_none(),
+            "sin variación en y el R² no se define"
+        );
         assert_eq!(fit.slope(), Some(0.0));
     }
 

@@ -14,7 +14,7 @@
 //! - No informa VID/PID ([`Limitation::XinputNoVidPid`]): la identidad es la del canal.
 
 use evo_core::{
-    AdapterId, AxisId, AxisPolarity, ButtonState, EvoError, LogicalButton, Limitation,
+    AdapterId, AxisId, AxisPolarity, ButtonState, EvoError, Limitation, LogicalButton,
     ProtocolAdapter, RawAxes, RawInputState, RawTriggers, TriggerId,
 };
 
@@ -127,12 +127,30 @@ impl XinputGamepad {
     #[must_use]
     pub fn to_raw_state(self) -> RawInputState {
         let mut buttons = ButtonState::empty();
-        buttons.set(LogicalButton::DpadUp, has_bits_u16(self.buttons, BUTTON_DPAD_UP));
-        buttons.set(LogicalButton::DpadDown, has_bits_u16(self.buttons, BUTTON_DPAD_DOWN));
-        buttons.set(LogicalButton::DpadLeft, has_bits_u16(self.buttons, BUTTON_DPAD_LEFT));
-        buttons.set(LogicalButton::DpadRight, has_bits_u16(self.buttons, BUTTON_DPAD_RIGHT));
-        buttons.set(LogicalButton::Start, has_bits_u16(self.buttons, BUTTON_START));
-        buttons.set(LogicalButton::Select, has_bits_u16(self.buttons, BUTTON_BACK));
+        buttons.set(
+            LogicalButton::DpadUp,
+            has_bits_u16(self.buttons, BUTTON_DPAD_UP),
+        );
+        buttons.set(
+            LogicalButton::DpadDown,
+            has_bits_u16(self.buttons, BUTTON_DPAD_DOWN),
+        );
+        buttons.set(
+            LogicalButton::DpadLeft,
+            has_bits_u16(self.buttons, BUTTON_DPAD_LEFT),
+        );
+        buttons.set(
+            LogicalButton::DpadRight,
+            has_bits_u16(self.buttons, BUTTON_DPAD_RIGHT),
+        );
+        buttons.set(
+            LogicalButton::Start,
+            has_bits_u16(self.buttons, BUTTON_START),
+        );
+        buttons.set(
+            LogicalButton::Select,
+            has_bits_u16(self.buttons, BUTTON_BACK),
+        );
         buttons.set(
             LogicalButton::StickLeftClick,
             has_bits_u16(self.buttons, BUTTON_LEFT_THUMB),
@@ -149,10 +167,22 @@ impl XinputGamepad {
             LogicalButton::ShoulderRight,
             has_bits_u16(self.buttons, BUTTON_RIGHT_SHOULDER),
         );
-        buttons.set(LogicalButton::FaceSouth, has_bits_u16(self.buttons, BUTTON_A));
-        buttons.set(LogicalButton::FaceEast, has_bits_u16(self.buttons, BUTTON_B));
-        buttons.set(LogicalButton::FaceWest, has_bits_u16(self.buttons, BUTTON_X));
-        buttons.set(LogicalButton::FaceNorth, has_bits_u16(self.buttons, BUTTON_Y));
+        buttons.set(
+            LogicalButton::FaceSouth,
+            has_bits_u16(self.buttons, BUTTON_A),
+        );
+        buttons.set(
+            LogicalButton::FaceEast,
+            has_bits_u16(self.buttons, BUTTON_B),
+        );
+        buttons.set(
+            LogicalButton::FaceWest,
+            has_bits_u16(self.buttons, BUTTON_X),
+        );
+        buttons.set(
+            LogicalButton::FaceNorth,
+            has_bits_u16(self.buttons, BUTTON_Y),
+        );
 
         // XInput informa del click digital del gatillo al fondo del recorrido; ese bit no
         // existe en la API pública, así que se deriva del valor máximo y se documenta:
@@ -257,7 +287,13 @@ mod tests {
     #[test]
     fn short_buffers_are_rejected() {
         let error = XinputGamepad::from_bytes(&[0x00; 11]).expect_err("faltan bytes");
-        assert!(matches!(error, EvoError::InvalidReport { adapter: "xinput", .. }));
+        assert!(matches!(
+            error,
+            EvoError::InvalidReport {
+                adapter: "xinput",
+                ..
+            }
+        ));
         assert!(XinputAdapter.parse(&[0x00; 11]).is_err());
         assert!(XinputAdapter.parse(&[0x00; 12]).is_ok());
     }
@@ -313,7 +349,10 @@ mod tests {
 
     #[test]
     fn y_axes_are_not_inverted_in_this_channel() {
-        assert_eq!(XinputAdapter.axis_polarity(AxisId::LeftY), AxisPolarity::Normal);
+        assert_eq!(
+            XinputAdapter.axis_polarity(AxisId::LeftY),
+            AxisPolarity::Normal
+        );
         assert!(!XinputAdapter.needs_polarity_fix());
     }
 
@@ -326,7 +365,10 @@ mod tests {
         };
         let state = gamepad.to_raw_state();
         let left_x = state.axes.get(AxisId::LeftX).expect("hay LX");
-        assert_eq!((left_x.raw, left_x.raw_min, left_x.raw_max), (-32_768, -32_768, 32_767));
+        assert_eq!(
+            (left_x.raw, left_x.raw_min, left_x.raw_max),
+            (-32_768, -32_768, 32_767)
+        );
         let right_y = state.axes.get(AxisId::RightY).expect("hay RY");
         assert_eq!(right_y.raw, 32_767);
     }

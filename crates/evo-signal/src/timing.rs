@@ -113,7 +113,10 @@ pub fn interval_stats(timestamps_ns: &[u64]) -> Option<IntervalStats> {
     let p95_ns = crate::stats::percentile(&as_f64, 0.95)?;
     let mean_ns = as_f64.iter().sum::<f64>() / as_f64.len() as f64;
     let max_ns = *intervals.iter().max()?;
-    let discarded = timestamps_ns.len().saturating_sub(1).saturating_sub(intervals.len());
+    let discarded = timestamps_ns
+        .len()
+        .saturating_sub(1)
+        .saturating_sub(intervals.len());
 
     Some(IntervalStats {
         samples: timestamps_ns.len(),
@@ -197,7 +200,11 @@ mod tests {
         let mut stamps = synthetic_125hz(6);
         stamps.push(stamps[5] + 500_000_000);
         let stats = interval_stats(&stamps).expect("hay intervalos");
-        assert!((stats.rate_hz - 125.0).abs() < 1e-9, "tasa {}", stats.rate_hz);
+        assert!(
+            (stats.rate_hz - 125.0).abs() < 1e-9,
+            "tasa {}",
+            stats.rate_hz
+        );
         assert_eq!(stats.max_ns, 500_000_000);
     }
 }

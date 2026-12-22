@@ -520,7 +520,10 @@ mod tests {
     fn bluetooth_is_identified_but_not_supported_in_v1() {
         assert!(ConnectionKind::Usb.is_supported_in_v1());
         assert!(!ConnectionKind::Bluetooth.is_supported_in_v1());
-        assert_eq!(ConnectionKind::from_str("bluetooth"), Ok(ConnectionKind::Bluetooth));
+        assert_eq!(
+            ConnectionKind::from_str("bluetooth"),
+            Ok(ConnectionKind::Bluetooth)
+        );
     }
 
     #[test]

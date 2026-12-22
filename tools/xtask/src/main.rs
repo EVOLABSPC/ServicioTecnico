@@ -39,30 +39,30 @@ fn main() -> ExitCode {
         Some("check-compat") => {
             println!("  registro: {REGISTRY_PATH}  ·  evidencia: {EVIDENCE_ROOT}/");
             check_compat::run()
-        }
+        },
         Some("check-no-testkit") => check_no_testkit(),
         Some("gen-types") => gen_types(args.iter().any(|a| a == "--check")),
         Some("release-checklist") => release_checklist(),
         Some("help") | Some("--help") | Some("-h") | None => {
             print_help();
             return ExitCode::SUCCESS;
-        }
+        },
         Some(other) => {
             eprintln!("Tarea desconocida: {other}");
             print_help();
             return ExitCode::from(2);
-        }
+        },
     };
 
     match result {
         Ok(()) => {
             println!("OK: la comprobación ha pasado.");
             ExitCode::SUCCESS
-        }
+        },
         Err(error) => {
             eprintln!("FALLO: {error:#}");
             ExitCode::FAILURE
-        }
+        },
     }
 }
 
@@ -71,7 +71,9 @@ fn print_help() {
     println!();
     println!("Tareas disponibles:");
     println!("  check-compat        Valida {REGISTRY_PATH} y la evidencia de las entradas `implemented`.");
-    println!("  check-no-testkit    Verifica que {TESTKIT_CRATE} no está en dependencias normales.");
+    println!(
+        "  check-no-testkit    Verifica que {TESTKIT_CRATE} no está en dependencias normales."
+    );
     println!("  gen-types [--check] Regenera (o verifica) los tipos TypeScript de la UI.");
     println!("  release-checklist   Comprueba los artefactos del release candidate (Fase 8).");
 }
@@ -145,15 +147,18 @@ fn check_no_testkit() -> anyhow::Result<()> {
     }
 
     // Grafo de dependencias NORMALES (sin dev, sin build).
-    let mut normal_edges: std::collections::HashMap<&str, Vec<&str>> = std::collections::HashMap::new();
+    let mut normal_edges: std::collections::HashMap<&str, Vec<&str>> =
+        std::collections::HashMap::new();
     for node in nodes {
-        let Some(id) = node["id"].as_str() else { continue };
+        let Some(id) = node["id"].as_str() else {
+            continue;
+        };
         let mut targets = Vec::new();
         if let Some(deps) = node["deps"].as_array() {
             for dep in deps {
-                let is_normal = dep["dep_kinds"].as_array().is_none_or(|kinds| {
-                    kinds.iter().any(|kind| kind["kind"].is_null())
-                });
+                let is_normal = dep["dep_kinds"]
+                    .as_array()
+                    .is_none_or(|kinds| kinds.iter().any(|kind| kind["kind"].is_null()));
                 if !is_normal {
                     continue;
                 }
@@ -173,7 +178,9 @@ fn check_no_testkit() -> anyhow::Result<()> {
 
     let mut violations = Vec::new();
     for member in &workspace_members {
-        let Some(name) = names.get(member) else { continue };
+        let Some(name) = names.get(member) else {
+            continue;
+        };
         if name == TESTKIT_CRATE || DEV_ONLY_TOOL_CRATES.contains(&name.as_str()) {
             continue; // el propio crate de pruebas y las herramientas de repositorio
         }
@@ -198,11 +205,7 @@ fn check_no_testkit() -> anyhow::Result<()> {
     );
 }
 
-fn reaches(
-    edges: &std::collections::HashMap<&str, Vec<&str>>,
-    from: &str,
-    target: &str,
-) -> bool {
+fn reaches(edges: &std::collections::HashMap<&str, Vec<&str>>, from: &str, target: &str) -> bool {
     let mut seen: BTreeSet<&str> = BTreeSet::new();
     let mut stack = vec![from];
 
@@ -248,7 +251,10 @@ fn gen_types(check_only: bool) -> anyhow::Result<()> {
     let mut generated = collect_ts_files(&staging)?;
     if generated.is_empty() {
         // Respaldo: algunas versiones de ts-rs escriben en <crate>/bindings.
-        let fallback = root.join("crates").join(TYPES_SOURCE_CRATE).join("bindings");
+        let fallback = root
+            .join("crates")
+            .join(TYPES_SOURCE_CRATE)
+            .join("bindings");
         generated = collect_ts_files(&fallback)?;
     }
     if generated.is_empty() {
@@ -270,11 +276,8 @@ fn gen_types(check_only: bool) -> anyhow::Result<()> {
 
         if check_only {
             match fs::read_to_string(&destination) {
-                Ok(current) if current == new_content => {}
-                Ok(_) => problems.push(format!(
-                    "{} está desactualizado",
-                    destination.display()
-                )),
+                Ok(current) if current == new_content => {},
+                Ok(_) => problems.push(format!("{} está desactualizado", destination.display())),
                 Err(_) => problems.push(format!("falta {}", destination.display())),
             }
         } else {
@@ -286,7 +289,11 @@ fn gen_types(check_only: bool) -> anyhow::Result<()> {
     if check_only {
         let expected: BTreeSet<String> = generated
             .iter()
-            .filter_map(|p| p.file_name().map(OsStr::to_string_lossy).map(|s| s.to_string()))
+            .filter_map(|p| {
+                p.file_name()
+                    .map(OsStr::to_string_lossy)
+                    .map(|s| s.to_string())
+            })
             .collect();
         for entry in fs::read_dir(&output_dir)?.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
@@ -304,7 +311,10 @@ fn gen_types(check_only: bool) -> anyhow::Result<()> {
                 problems.join("\n  - ")
             );
         }
-        println!("  tipos TypeScript sin deriva ({} ficheros).", generated.len());
+        println!(
+            "  tipos TypeScript sin deriva ({} ficheros).",
+            generated.len()
+        );
     }
 
     Ok(())
@@ -333,13 +343,22 @@ fn release_checklist() -> anyhow::Result<()> {
     let root = workspace_root()?;
     let required = [
         ("docs/progress/PROGRESS.md", "estado por fases"),
-        ("docs/validation/matrix.md", "matriz de compatibilidad/validación"),
+        (
+            "docs/validation/matrix.md",
+            "matriz de compatibilidad/validación",
+        ),
         ("docs/diagnostics/thresholds.md", "umbrales versionados"),
         ("THIRD_PARTY_NOTICES.md", "atribuciones de terceros"),
         ("docs/architecture/risks.md", "registro de riesgos"),
         ("docs/user-manual.md", "manual de usuario (Fase 8)"),
-        ("docs/maintenance-manual.md", "manual de mantenimiento (Fase 8)"),
-        ("docs/release-checklist.md", "checklist de release firmada (Fase 8)"),
+        (
+            "docs/maintenance-manual.md",
+            "manual de mantenimiento (Fase 8)",
+        ),
+        (
+            "docs/release-checklist.md",
+            "checklist de release firmada (Fase 8)",
+        ),
     ];
 
     let mut missing = Vec::new();

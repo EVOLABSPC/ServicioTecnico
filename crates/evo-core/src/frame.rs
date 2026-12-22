@@ -60,7 +60,8 @@ impl RawInputState {
     /// ¿No hay ningún control activo? (Útil para detectar "reposo".)
     #[must_use]
     pub fn is_idle(&self) -> bool {
-        self.buttons.is_empty() && self.hat.unwrap_or(HatDirection::Neutral) == HatDirection::Neutral
+        self.buttons.is_empty()
+            && self.hat.unwrap_or(HatDirection::Neutral) == HatDirection::Neutral
     }
 }
 
@@ -164,8 +165,16 @@ mod tests {
         let mut buttons = ButtonState::empty();
         buttons.press(LogicalButton::FaceSouth);
 
-        let frame = InputFrame::new(device(), 3, 2_000_000, buttons, None, axes, Triggers::default())
-            .with_raw_report(RawReport::new(3, 2_000_000, vec![0x01]));
+        let frame = InputFrame::new(
+            device(),
+            3,
+            2_000_000,
+            buttons,
+            None,
+            axes,
+            Triggers::default(),
+        )
+        .with_raw_report(RawReport::new(3, 2_000_000, vec![0x01]));
 
         assert_eq!(frame.axes.get(AxisId::LeftX).map(|s| s.norm), Some(1.0));
         assert!(frame.buttons.is_pressed(LogicalButton::FaceSouth));
@@ -174,7 +183,15 @@ mod tests {
 
     #[test]
     fn delta_ms_rejects_non_advancing_timestamps() {
-        let frame = InputFrame::new(device(), 1, 5_000_000, ButtonState::empty(), None, Axes::default(), Triggers::default());
+        let frame = InputFrame::new(
+            device(),
+            1,
+            5_000_000,
+            ButtonState::empty(),
+            None,
+            Axes::default(),
+            Triggers::default(),
+        );
         assert_eq!(frame.delta_ms(0), Some(5.0));
         assert!(frame.delta_ms(5_000_000).is_none());
         assert!(frame.delta_ms(6_000_000).is_none());
@@ -184,7 +201,10 @@ mod tests {
     fn raw_state_with_only_a_stick_is_not_idle_when_hat_moves() {
         let mut state = RawInputState::default();
         state.axes.set(AxisId::RightX, RawAxis::new(0, -128, 127));
-        assert!(state.is_idle(), "moverse no es pulsar: la cruceta es la que manda");
+        assert!(
+            state.is_idle(),
+            "moverse no es pulsar: la cruceta es la que manda"
+        );
         state.hat = Some(HatDirection::Up);
         assert!(!state.is_idle());
     }

@@ -31,7 +31,7 @@ pub mod traits;
 
 pub use app_info::AppInfo;
 pub use axes::{
-    AxisPolarity, AxisPresence, AxisSample, Axes, RawAxis, RawAxes, RawTrigger, RawTriggers,
+    Axes, AxisPolarity, AxisPresence, AxisSample, RawAxes, RawAxis, RawTrigger, RawTriggers,
     TriggerSample, Triggers,
 };
 pub use buttons::{ButtonState, LogicalButton};

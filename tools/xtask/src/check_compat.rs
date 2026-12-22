@@ -25,7 +25,12 @@ const EVIDENCE_ROOT: &str = "docs/validation/evidence";
 const SUPPORTED_SCHEMA_VERSION: u32 = 1;
 
 /// Estados admitidos por la especificación §3. No se aceptan variantes.
-const VALID_STATUSES: [&str; 4] = ["implemented", "detected", "pending_validation", "unsupported"];
+const VALID_STATUSES: [&str; 4] = [
+    "implemented",
+    "detected",
+    "pending_validation",
+    "unsupported",
+];
 
 /// Familias de dispositivo conocidas por el motor. Un typo aquí produciría
 /// identificación errónea (defecto crítico), así que se valida explícitamente.
@@ -41,8 +46,14 @@ const VALID_FAMILIES: [&str; 8] = [
 ];
 
 /// Adaptadores implementables (uno por protocolo, §4.2).
-const VALID_ADAPTERS: [&str; 6] =
-    ["ds3", "ds4", "dualsense", "switch_pro", "xinput", "generic_hid"];
+const VALID_ADAPTERS: [&str; 6] = [
+    "ds3",
+    "ds4",
+    "dualsense",
+    "switch_pro",
+    "xinput",
+    "generic_hid",
+];
 
 const VALID_CONNECTIONS: [&str; 3] = ["usb", "bluetooth", "unknown"];
 
@@ -73,9 +84,8 @@ struct Device {
 pub fn run() -> anyhow::Result<()> {
     let root = crate::workspace_root()?;
     let registry_path = root.join(REGISTRY_PATH);
-    let raw = fs::read_to_string(&registry_path).map_err(|error| {
-        anyhow::anyhow!("no se pudo leer {}: {error}", registry_path.display())
-    })?;
+    let raw = fs::read_to_string(&registry_path)
+        .map_err(|error| anyhow::anyhow!("no se pudo leer {}: {error}", registry_path.display()))?;
 
     let registry: Registry = toml::from_str(&raw)
         .map_err(|error| anyhow::anyhow!("{} no es TOML válido: {error}", REGISTRY_PATH))?;

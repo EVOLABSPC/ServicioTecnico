@@ -263,7 +263,10 @@ mod tests {
 
         state.release(LogicalButton::FaceSouth);
         assert!(!state.is_pressed(LogicalButton::FaceSouth));
-        assert_eq!(state.pressed().collect::<Vec<_>>(), vec![LogicalButton::Start]);
+        assert_eq!(
+            state.pressed().collect::<Vec<_>>(),
+            vec![LogicalButton::Start]
+        );
     }
 
     #[test]
@@ -287,7 +290,10 @@ mod tests {
 
     #[test]
     fn keys_are_namespaced_and_unique() {
-        let mut keys: Vec<&str> = LogicalButton::ALL.iter().map(|button| button.key()).collect();
+        let mut keys: Vec<&str> = LogicalButton::ALL
+            .iter()
+            .map(|button| button.key())
+            .collect();
         keys.sort_unstable();
         let before = keys.len();
         keys.dedup();

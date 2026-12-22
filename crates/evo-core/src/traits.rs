@@ -191,9 +191,14 @@ mod tests {
             report: None,
             closed: false,
         };
-        assert!(matches!(transport.read_report(Duration::from_millis(1)), Ok(None)));
+        assert!(matches!(
+            transport.read_report(Duration::from_millis(1)),
+            Ok(None)
+        ));
         assert_eq!(transport.device_id().vid_pid(), "0000:0001");
-        transport.close().expect("cerrar siempre funciona en el doble");
+        transport
+            .close()
+            .expect("cerrar siempre funciona en el doble");
         assert!(transport.closed);
     }
 

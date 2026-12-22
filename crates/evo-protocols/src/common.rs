@@ -82,7 +82,10 @@ mod tests {
         let axis = axis_u8(128);
         assert_eq!((axis.raw, axis.raw_min, axis.raw_max), (128, 0, 255));
         let signed = axis_i16(-1);
-        assert_eq!((signed.raw, signed.raw_min, signed.raw_max), (-1, -32_768, 32_767));
+        assert_eq!(
+            (signed.raw, signed.raw_min, signed.raw_max),
+            (-1, -32_768, 32_767)
+        );
         assert!(!trigger_u8(0).pressed);
         assert!(trigger_u8_pressed(200, true).pressed);
     }
@@ -102,7 +105,11 @@ mod tests {
         let mut buttons = ButtonState::empty();
         apply_hat(&mut buttons, HatDirection::Up);
         apply_hat(&mut buttons, HatDirection::Neutral);
-        assert!(buttons.is_empty(), "quedaron direcciones pulsadas: {:?}", buttons);
+        assert!(
+            buttons.is_empty(),
+            "quedaron direcciones pulsadas: {:?}",
+            buttons
+        );
     }
 
     #[test]

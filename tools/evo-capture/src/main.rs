@@ -66,7 +66,9 @@ fn main() -> ExitCode {
                 return ExitCode::from(2);
             }
             if technician.trim().is_empty() {
-                eprintln!("error: --technician no puede estar vacío: la captura debe estar firmada");
+                eprintln!(
+                    "error: --technician no puede estar vacío: la captura debe estar firmada"
+                );
                 return ExitCode::from(2);
             }
 
@@ -76,6 +78,6 @@ fn main() -> ExitCode {
                  ha grabado nada: esta herramienta nunca genera datos que no vengan de hardware real."
             );
             ExitCode::FAILURE
-        }
+        },
     }
 }

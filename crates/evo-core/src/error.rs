@@ -63,8 +63,14 @@ mod tests {
     #[test]
     fn busy_message_names_the_usual_suspects() {
         let message = EvoError::DeviceBusy("054C:09CC".to_string()).to_string();
-        assert!(message.contains("Steam"), "mensaje poco accionable: {message}");
-        assert!(message.contains("HidHide"), "mensaje poco accionable: {message}");
+        assert!(
+            message.contains("Steam"),
+            "mensaje poco accionable: {message}"
+        );
+        assert!(
+            message.contains("HidHide"),
+            "mensaje poco accionable: {message}"
+        );
     }
 
     #[test]

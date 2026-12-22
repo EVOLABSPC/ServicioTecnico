@@ -110,7 +110,10 @@ fn read_descriptor(preparsed: PHIDP_PREPARSED_DATA) -> Result<Vec<u8>, HalError>
         if required <= capacity {
             return Err(HalError::Platform {
                 operation: "HidP_GetReportDescriptor",
-                detail: format!("estado NTSTATUS 0x{:08X} (tamaño de búfer {capacity})", status.0),
+                detail: format!(
+                    "estado NTSTATUS 0x{:08X} (tamaño de búfer {capacity})",
+                    status.0
+                ),
             });
         }
         capacity = required;

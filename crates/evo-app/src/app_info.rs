@@ -34,7 +34,10 @@ mod tests {
         assert_eq!(info.name, PRODUCT_NAME);
         assert!(!info.version.is_empty(), "la versión no puede estar vacía");
         assert!(
-            info.version.chars().next().is_some_and(|c| c.is_ascii_digit()),
+            info.version
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_digit()),
             "la versión debe empezar por un dígito: {}",
             info.version
         );
