@@ -28,6 +28,11 @@ allow = [
   "Zlib",
   "BSL-1.0",
   "Unicode-3.0",
+  # `Unicode-DFS-2016`: licencia del crate `unicode-ident`, que entra por cualquier
+  # proc-macro (serde_derive, thiserror-impl, ts-rs-macros…). Es la licencia Unicode que
+  # exige ese crate; permisiva y compatible con MIT/Apache. Sin ella, todo el árbol de
+  # dependencias queda denegado por licencia, que es lo que pasaba en CI.
+  "Unicode-DFS-2016",
   "CC0-1.0",
   "Unlicense",
   "MPL-2.0",
