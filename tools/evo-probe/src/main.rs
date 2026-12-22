@@ -4,15 +4,15 @@
 //! modo demostración (R3): si un mando no está conectado, simplemente no aparece.
 //!
 //! Subcomandos:
-//! - `list`        Enumera los dispositivos HID presentes y vuelca JSON con su
-//!                 identidad (VID/PID, fabricante, producto, serie, usage page…).
-//!                 Es la herramienta con la que el técnico archiva los volcados en
-//!                 `fixtures/probe/` y valida las semillas de VID/PID de §3.
-//! - `descriptor`  Obtiene el descriptor de reporte HID de un dispositivo (bytes
-//!                 crudos). En Windows se lee con `HidP_GetReportDescriptor`
-//!                 (decisión del spike S1).
-//! - `monitor`     Flujo de frames en consola. **Pendiente: Fase 1** (requiere
-//!                 `evo-hal` + `evo-protocols`).
+//! - `list`: enumera los dispositivos HID presentes y vuelca JSON con su identidad
+//!   (VID/PID, fabricante, producto, serie, usage page…). Es la herramienta con la que el
+//!   técnico archiva los volcados en `fixtures/probe/` y valida las semillas de VID/PID
+//!   de §3.
+//! - `descriptor`: obtiene el descriptor de reporte HID de un dispositivo (bytes crudos).
+//!   En Windows se lee de la copia que el sistema guarda en el registro del dispositivo
+//!   (decisión revisada del spike S1 y ADR-0007: `HidP_GetReportDescriptor` no existe).
+//! - `monitor`: flujo de frames en consola. **Pendiente: Fase 1** (requiere `evo-hal` +
+//!   `evo-protocols`).
 #![forbid(unsafe_code)]
 
 use std::fmt::Write as _;
