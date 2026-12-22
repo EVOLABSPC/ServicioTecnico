@@ -4,14 +4,14 @@
 //! `cargo run -p xtask -- <tarea>`, de forma portable en Windows y Linux.
 //!
 //! Tareas:
-//! - `check-compat`        Valida `data/compat/registry.toml` y exige evidencia física
-//!                         para cada entrada `implemented` (§3).
-//! - `check-no-testkit`    Falla si `evo-testkit` entra en las dependencias normales de
-//!                         un binario o librería de producción (R3).
-//! - `gen-types`           Regenera los tipos TypeScript desde `evo-core` (ts-rs) y
-//!                         verifica que no deriven.
-//! - `release-checklist`   Comprueba los artefactos exigidos para el release candidate
-//!                         (Fase 8). En Fase 0 informa de lo que falta.
+//! - `check-compat`: valida `data/compat/registry.toml` y exige evidencia física para
+//!   cada entrada `implemented` (§3).
+//! - `check-no-testkit`: falla si `evo-testkit` entra en las dependencias normales de un
+//!   binario o librería de producción (R3).
+//! - `gen-types`: regenera los tipos TypeScript desde `evo-core` (ts-rs) y verifica que
+//!   no deriven.
+//! - `release-checklist`: comprueba los artefactos exigidos para el release candidate
+//!   (Fase 8). En Fase 0 informa de lo que falta.
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeSet;

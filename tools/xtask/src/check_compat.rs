@@ -77,7 +77,16 @@ struct Device {
     #[serde(default)]
     adapter: Option<String>,
     status: String,
+    // `notes` se deserializa a propósito aunque `run()` no lo consulte: es el campo donde
+    // el registro guarda la justificación de estado de cada entrada (hoy las 15 entradas
+    // lo traen). Se declara para que el esquema quede escrito en el tipo y para que una
+    // futura validación de notas lo encuentre ya deserializado. `expect` (y no `allow`)
+    // para que, si algún día deja de estar muerto, el propio lint lo avise.
     #[serde(default)]
+    #[expect(
+        dead_code,
+        reason = "campo documental del registro; check-compat no valida su contenido"
+    )]
     notes: Option<String>,
 }
 
