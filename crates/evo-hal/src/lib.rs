@@ -32,19 +32,23 @@ pub const CRATE_NAME: &str = "evo-hal";
 
 /// Lee el descriptor de reporte HID de un dispositivo (solo lectura).
 ///
-/// - Windows: `CreateFileW` en modo compartido + `HidD_GetPreparsedData` +
-///   `HidP_GetReportDescriptor` (decisión del spike S1; `hidapi` no expone el
-///   descriptor de reporte).
+/// - Windows: lee la copia del descriptor que el sistema guarda en
+///   `HKLM\SYSTEM\CurrentControlSet\Enum\<dispositivo>\Device Parameters\Report
+///   Descriptor` (`REG_BINARY`). Win32 no expone el descriptor crudo a modo usuario:
+///   `HidP_GetReportDescriptor` no existe en `hid.dll` e
+///   `IOCTL_HID_GET_REPORT_DESCRIPTOR` es `METHOD_NEITHER` y el controlador HID la
+///   rechaza. Decisión revisada en el ADR-0007.
 /// - Otras plataformas: `HalError::Unsupported`.
 ///
-/// No abre el dispositivo para lectura de reportes ni escribe nada en él: la
-/// consulta usa un handle sin permisos de lectura/escritura cuando es posible
-/// (§5, no interferir con otras aplicaciones).
+/// **No abre el dispositivo**: consulta una clave del registro con `KEY_READ`, así que
+/// no compite por el handle del mando con la aplicación del técnico ni escribe nada en
+/// él (§5).
 ///
 /// # Errors
 ///
-/// Devuelve [`HalError::Platform`] si Windows rechaza la operación (acceso
-/// denegado, dispositivo retirado, otra aplicación lo tiene en exclusiva) y
+/// [`HalError::NotExposed`] si el sistema no guardó el descriptor de ese dispositivo
+/// (es el caso habitual de los mandos que solo exponen XInput), [`HalError::Platform`]
+/// si la ruta no tiene forma de interfaz HID o el registro devuelve otro error, y
 /// [`HalError::Unsupported`] fuera de Windows.
 pub fn report_descriptor(path: &str) -> Result<Vec<u8>, HalError> {
     #[cfg(windows)]

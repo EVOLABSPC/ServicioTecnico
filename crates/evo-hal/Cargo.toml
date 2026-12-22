@@ -15,9 +15,11 @@ thiserror.workspace = true
 [target.'cfg(windows)'.dependencies]
 # Solo API Win32 documentada. La lista de features es deliberadamente corta:
 # si una fase futura necesita más, se añade aquí y se revisa en el ADR-0001.
+#
+# Fase 0: el descriptor de reporte se lee de la copia que Windows guarda en el
+# registro (ADR-0007 revisado), así que ya no hacen falta las features de ficheros,
+# seguridad ni la API HID de `hid.dll`: solo Registro y tipos base.
 windows = { workspace = true, features = [
   "Win32_Foundation",
-  "Win32_Storage_FileSystem",
-  "Win32_Security",
-  "Win32_Devices_HumanInterfaceDevice",
+  "Win32_System_Registry",
 ] }
