@@ -2,9 +2,20 @@ name: CI
 
 # Gate automático de cada fase (§6, §16). Se ejecuta en Windows porque el motor es
 # nativo de Windows y el crate `evo-hal` solo compila ahí.
+#
+# DOS REGLAS DE DISEÑO (importante, no cambiar sin querer):
+#
+# 1. **Todos los pasos llevan `if: always()`.** GitHub Actions, por defecto, se detiene
+#    en el primer fallo y deja el resto sin ejecutar: en un primer CI eso obliga a
+#    arreglar-un-error / volver-a-lanzar, una vez por error. Con `always()` una sola
+#    ejecución muestra TODOS los errores a la vez.
+# 2. **Nada de `continue-on-error`.** Ese modificador haría que el job terminase en
+#    verde aunque hubiera fallos. Aquí cada paso se ejecuta igualmente, pero un fallo
+#    real sigue marcando la ejecución como fallida: se ve todo y no se disimula nada.
 on:
   push:
-    branches: ['**']
+    # La rama de trabajo del agente y cualquier rama de experimentación.
+    branches: ['arena/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -23,9 +34,16 @@ jobs:
   verify:
     name: Build, tests y gates (windows-latest)
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
+
+    # `bash` (Git Bash del runner) para todos los `run:`: es lo que permite usar
+    # `set -o pipefail` + `tee` y conservar el código de salida real de cada paso.
+    defaults:
+      run:
+        shell: bash
 
     steps:
+      # --- Preparación -------------------------------------------------------
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -49,59 +67,137 @@ jobs:
           node-version: '20'
           cache: 'pnpm'
 
-      - name: Instalar dependencias del frontend
-        run: pnpm install --frozen-lockfile
+      - name: Preparar carpeta de logs
+        if: always()
+        run: |
+          mkdir -p ci-logs
+          echo "Los logs de cada paso se guardan en ci-logs/ y se suben como artefacto." \
+            | tee ci-logs/00-entorno.log
+          echo "runner=$RUNNER_OS $RUNNER_ARCH" | tee -a ci-logs/00-entorno.log
+          echo "commit=$GITHUB_SHA ref=$GITHUB_REF" | tee -a ci-logs/00-entorno.log
 
       # --- Frontend ---------------------------------------------------------
+      - name: Instalar dependencias del frontend
+        if: always()
+        run: |
+          set -o pipefail
+          pnpm install --frozen-lockfile 2>&1 | tee ci-logs/01-install-frontend.log
+
       - name: TypeScript estricto
-        run: pnpm --filter evo-controller-lab-ui typecheck
+        if: always()
+        run: |
+          set -o pipefail
+          pnpm --filter evo-controller-lab-ui typecheck 2>&1 | tee ci-logs/02-typecheck.log
 
       - name: Lint (ESLint)
-        run: pnpm --filter evo-controller-lab-ui lint
+        if: always()
+        run: |
+          set -o pipefail
+          pnpm --filter evo-controller-lab-ui lint 2>&1 | tee ci-logs/03-lint.log
 
       - name: Formato (Prettier)
-        run: pnpm --filter evo-controller-lab-ui format:check
+        if: always()
+        run: |
+          set -o pipefail
+          pnpm --filter evo-controller-lab-ui format:check 2>&1 | tee ci-logs/04-format-check.log
 
       - name: Pruebas de frontend (Vitest)
-        run: pnpm --filter evo-controller-lab-ui test:run
+        if: always()
+        run: |
+          set -o pipefail
+          pnpm --filter evo-controller-lab-ui test:run 2>&1 | tee ci-logs/05-frontend-tests.log
 
       # `tauri::generate_context!()` incrusta el dist del frontend: hay que
-      # construirlo antes de compilar el crate de escritorio.
+      # construirlo antes de compilar el crate de escritorio (por eso va aquí y no al final).
       - name: Build del frontend
-        run: pnpm --filter evo-controller-lab-ui build
+        if: always()
+        run: |
+          set -o pipefail
+          pnpm --filter evo-controller-lab-ui build 2>&1 | tee ci-logs/06-frontend-build.log
 
       # --- Rust -------------------------------------------------------------
       - name: Formato de Rust
-        run: cargo fmt --all -- --check
+        if: always()
+        run: |
+          set -o pipefail
+          cargo fmt --all -- --check 2>&1 | tee ci-logs/07-rust-fmt.log
 
-      - name: Clippy (-D warnings)
-        run: cargo clippy --workspace --all-targets -- -D warnings
+      # Un paso por crate para saber de inmediato CUÁL falla, antes del chequeo global.
+      - name: cargo check -p evo-core
+        if: always()
+        run: |
+          set -o pipefail
+          cargo check -p evo-core 2>&1 | tee ci-logs/08-check-evo-core.log
+
+      - name: cargo check -p evo-signal
+        if: always()
+        run: |
+          set -o pipefail
+          cargo check -p evo-signal 2>&1 | tee ci-logs/09-check-evo-signal.log
+
+      - name: cargo check -p evo-protocols
+        if: always()
+        run: |
+          set -o pipefail
+          cargo check -p evo-protocols 2>&1 | tee ci-logs/10-check-evo-protocols.log
+
+      - name: cargo check -p evo-registry
+        if: always()
+        run: |
+          set -o pipefail
+          cargo check -p evo-registry 2>&1 | tee ci-logs/11-check-evo-registry.log
+
+      - name: Clippy del workspace (-D warnings)
+        if: always()
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tee ci-logs/12-clippy.log
 
       - name: Pruebas de Rust
-        run: cargo test --workspace --all-targets
+        if: always()
+        run: |
+          set -o pipefail
+          cargo test --workspace --all-targets 2>&1 | tee ci-logs/13-rust-tests.log
 
       # --- Gates del repositorio -------------------------------------------
       # La especificación maestra es la fuente de verdad: se comprueba que el
       # documento versionado conserva todas sus anclas (secciones, R1-R15,
       # módulos, fases, riesgos y afirmaciones críticas).
       - name: Integridad de la especificación maestra
-        run: python tools/docs/check_spec_integrity.py
+        if: always()
+        run: |
+          set -o pipefail
+          python tools/docs/check_spec_integrity.py 2>&1 | tee ci-logs/14-spec-integrity.log
 
       # R3: ninguna fixture de hardware sin procedencia, y ningún dato sintético
       # disfrazado de captura real.
       - name: Procedencia de fixtures de hardware
-        run: python tools/docs/check_fixtures.py
+        if: always()
+        run: |
+          set -o pipefail
+          python tools/docs/check_fixtures.py 2>&1 | tee ci-logs/15-fixtures.log
 
       - name: check-compat (registro y evidencia física)
-        run: cargo run -p xtask -- check-compat
+        if: always()
+        run: |
+          set -o pipefail
+          cargo run -p xtask -- check-compat 2>&1 | tee ci-logs/16-check-compat.log
 
       - name: check-no-testkit (evo-testkit fuera de producción)
-        run: cargo run -p xtask -- check-no-testkit
+        if: always()
+        run: |
+          set -o pipefail
+          cargo run -p xtask -- check-no-testkit 2>&1 | tee ci-logs/17-check-no-testkit.log
 
       - name: Deriva de tipos TypeScript (ts-rs)
-        run: cargo run -p xtask -- gen-types --check
+        if: always()
+        run: |
+          set -o pipefail
+          cargo run -p xtask -- gen-types --check 2>&1 | tee ci-logs/18-gen-types.log
 
+      # Los `uses:` no se pueden redirigir con `tee`; su log queda en la vista del paso.
       - name: Auditoría de dependencias y licencias (cargo-deny)
+        if: always()
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
@@ -109,10 +205,31 @@ jobs:
 
       # --- Aplicación -------------------------------------------------------
       - name: Build de la app Tauri (debug, sin instalador)
-        run: pnpm --filter evo-controller-lab-ui tauri build --debug --no-bundle
+        if: always()
+        run: |
+          set -o pipefail
+          pnpm --filter evo-controller-lab-ui tauri build --debug --no-bundle 2>&1 \
+            | tee ci-logs/19-tauri-build.log
+
+      # --- Resultado --------------------------------------------------------
+      # Se sube siempre, incluso con la ejecución en rojo: es justo cuando hace falta.
+      - name: Subir logs de todos los pasos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs-${{ github.run_number }}-${{ github.sha }}
+          path: ci-logs/
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Resumen
         if: always()
         run: |
-          echo "Gate automático de EVO CONTROLLER LAB finalizado con estado: ${{ job.status }}"
-          echo "Nota: el gate FÍSICO (mandos reales, docs/validation) lo aporta una persona."
+          mkdir -p ci-logs
+          {
+            echo "Gate automático de EVO CONTROLLER LAB finalizado con estado: ${{ job.status }}"
+            echo "Nota: el gate FÍSICO (mandos reales, docs/validation) lo aporta una persona."
+            echo ""
+            echo "--- Tamaño de cada log ---"
+            ls -l ci-logs || true
+          } | tee -a ci-logs/20-resumen.log
