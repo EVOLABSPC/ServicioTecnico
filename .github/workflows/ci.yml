@@ -263,62 +263,66 @@ jobs:
           # Este paso es de reporte: nunca debe hacer fallar la ejecución por su script
           # (el runner lanza bash con -e y un grep sin coincidencias lo abortaría).
           set +e
-          resumen=ci-logs/99-errores-resumen.log
-          : > "$resumen"
 
-          # Extrae de un log el primer bloque de error. El patrón cubre los tres
-          # lenguajes de error que hay en el repo: rustc/clippy (`error[E0603]: ...`),
-          # las tareas xtask (`FALLO: ...`) y cargo test (`failures:`, `panicked at`,
-          # `test result: FAILED`). También recoge los diagnósticos propios de
-          # cargo-deny y el detalle de `cargo metadata --offline`.
+          # Extrae de un log el primer bloque de error hacia el fichero indicado. El
+          # patrón cubre los tres lenguajes de error del repo: rustc/clippy
+          # (`error[E0603]: ...`), las tareas xtask (`FALLO: ...`) y cargo test
+          # (`failures:`, `panicked at`, `test result: FAILED`), más los diagnósticos
+          # propios de cargo-deny y de `cargo metadata --offline`.
           bloques() {
-            f="$1"; max="$2"
+            f="$1"; max="$2"; destino="$3"
             [ -s "$f" ] || return 0
             label=$(basename "$f")
             if [ "$label" = "diag-check.log" ]; then
-              # `--message-format=short` deja una línea por diagnóstico, pero la mitad son
-              # avisos de dependencias sin usar que no rompen nada: se quedan solo los
-              # errores para no gastar el presupuesto de la anotación en ruido.
+              # `--message-format=short` deja una línea por diagnóstico, pero casi todas
+              # son avisos de dependencias sin usar: se quedan solo los errores.
               { echo "=== ${label} (solo errores) ==="
                 grep -aE ': error' "$f" | head -"$max" | sed 's/\r$//'
-                echo; } >> "$resumen"
+                echo; } >> "$destino"
               return 0
             fi
-            primera=$(grep -anE '^(error(\[E[0-9]+\])?:|FALLO|FAILED|failures:|---- )|panicked at|test result: FAILED|attempting to make an HTTP request|== cargo' "$f" | head -1 | cut -d: -f1 || true)
+            primera=$(grep -anE '^(error(\[E[0-9]+\])?:|FALLO|FAILED|failures:|---- )|panicked at|test result: FAILED|attempting to make an HTTP request|== cargo|error\[' "$f" | head -1 | cut -d: -f1 || true)
             [ -n "$primera" ] || return 0
             fin=$((primera + max - 1))
             {
               echo "=== ${label} ==="
               sed -n "${primera},${fin}p" "$f" | sed 's/\r$//'
               echo
-            } >> "$resumen"
+            } >> "$destino"
           }
 
-          # Orden: primero el diagnóstico global y luego los logs que más veces han
-          # fallado sin dejar rastro (clippy, pruebas, denegación de tipos, Tauri y
-          # cargo-deny); los `cargo check` por crate van al final porque su error ya
-          # aparece en el diagnóstico compacto.
-          # Orden por valor de diagnóstico, no por número de paso: primero los logs que
-          # llevan más ejecuciones fallando sin dejar rastro y al final el resumen
-          # compacto. El mensaje de una anotación se corta hacia los 15 KB, así que cada
-          # bloque se limita a 25 líneas para que quepan todos.
-          bloques ci-logs/19-tauri-build.log 25
-          bloques ci-logs/20-cargo-deny.log 25
-          bloques ci-logs/12-clippy.log 25
-          bloques ci-logs/13-rust-tests.log 25
-          bloques ci-logs/18-gen-types.log 15
-          bloques ci-logs/17-check-no-testkit.log 15
-          bloques ci-logs/diag-check.log 30
+          # DOS anotaciones. El mensaje de una anotación se corta hacia los 15 KB, así que
+          # el reparto es por valor de diagnóstico: primero los dos logs que más veces han
+          # fallado sin dejar ni una línea visible (build de Tauri y cargo-deny), con 60
+          # líneas cada uno; después clippy, pruebas y el diagnóstico compacto.
+          a=ci-logs/99a-resumen.log
+          b=ci-logs/99b-resumen.log
+          : > "$a"; : > "$b"
 
-          echo "--- resumen de errores ---"
-          cat "$resumen"
+          bloques ci-logs/19-tauri-build.log 60 "$a"
+          bloques ci-logs/20-cargo-deny.log 60 "$a"
+          bloques ci-logs/12-clippy.log 25 "$b"
+          bloques ci-logs/13-rust-tests.log 25 "$b"
+          bloques ci-logs/18-gen-types.log 15 "$b"
+          bloques ci-logs/17-check-no-testkit.log 15 "$b"
+          bloques ci-logs/diag-check.log 30 "$b"
 
-          # UNA sola anotación con todo el resumen. GitHub descarta en silencio las
-          # anotaciones que pasan de ~10 por paso: con una anotación por log se perdían
-          # justo las de los últimos pasos (cargo-deny), que es donde quedaba la duda.
-          anotacion=$(sed 's/%/%25/g' "$resumen" | awk '{printf "%s%%0A", $0}' \
-            | sed 's/%0A$//' | cut -c1-55000)
-          [ -n "$anotacion" ] && echo "::error title=resumen-de-errores::${anotacion}"
+          echo "--- resumen A (Tauri y cargo-deny) ---"
+          cat "$a"
+          echo "--- resumen B (resto) ---"
+          cat "$b"
+
+          emitir() {
+            [ -s "$1" ] || return 0
+            local titulo="$2"
+            local cuerpo
+            cuerpo=$(sed 's/%/%25/g' "$1" | awk '{printf "%s%%0A", $0}' \
+              | sed 's/%0A$//' | cut -c1-55000)
+            [ -n "$cuerpo" ] && echo "::error title=${titulo}::${cuerpo}"
+          }
+
+          emitir "$a" "resumen-A-tauri-y-cargo-deny"
+          emitir "$b" "resumen-B-clippy-pruebas-diagnostico"
           exit 0
 
       # Se sube siempre, incluso con la ejecución en rojo: es justo cuando hace falta.
