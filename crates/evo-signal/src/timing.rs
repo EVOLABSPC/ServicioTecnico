@@ -28,7 +28,11 @@ pub fn intervals_ns(timestamps_ns: &[u64]) -> Vec<u64> {
             let [previous, next] = pair else {
                 return None;
             };
-            (next > previous).then_some(*next - *previous)
+            // `then(|| ...)`, NO `then_some(...)`: `then_some` evalúa su argumento
+            // siempre, así que la resta se calculaba también para marcas repetidas o
+            // fuera de orden y desbordaba (panic en modo debug). Con `then` la resta solo
+            // ocurre cuando el intervalo es positivo.
+            (next > previous).then(|| *next - *previous)
         })
         .collect()
 }
