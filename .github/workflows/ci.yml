@@ -220,6 +220,10 @@ jobs:
       - name: Anotar los errores de todos los logs
         if: always()
         run: |
+          # Este paso es de reporte: nunca debe hacer fallar la ejecución por culpa de su
+          # propio script (el runner arranca bash con -e y un grep sin coincidencias
+          # abortaría el paso, como pasó en la ejecución 50942080500).
+          set +e
           : > ci-logs/99-errores-resumen.log
           for f in ci-logs/*.log; do
             [ -f "$f" ] || continue
@@ -230,7 +234,7 @@ jobs:
             sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' "$f" > "$clean" 2>/dev/null || continue
             # Primer bloque de error con 24 líneas de contexto: es lo que hace falta para
             # entender un fallo de compilación (mensaje, ubicación y código citado).
-            primera=$(grep -anE '^error(\[E[0-9]+\])?:' "$clean" | head -1 | cut -d: -f1)
+            primera=$(grep -anE '^error(\[E[0-9]+\])?:' "$clean" | head -1 | cut -d: -f1 || true)
             if [ -n "$primera" ]; then
               fin=$((primera + 24))
               sed -n "${primera},${fin}p" "$clean" | sed "s|^|$base |" >> ci-logs/99-errores-resumen.log
