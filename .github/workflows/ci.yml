@@ -161,6 +161,16 @@ jobs:
           set -o pipefail
           cargo test --workspace --all-targets 2>&1 | tee ci-logs/13-rust-tests.log
 
+      # Salida compacta (una línea por error, con fichero:línea:columna): es la que se
+      # publica como anotación del run, para poder ver TODOS los errores de golpe sin
+      # descargar el artefacto.
+      - name: Diagnóstico compacto del workspace
+        if: always()
+        run: |
+          set -o pipefail
+          cargo check --workspace --all-targets --message-format=short 2>&1 \
+            | tee ci-logs/diag-check.log
+
       # --- Gates del repositorio -------------------------------------------
       # La especificación maestra es la fuente de verdad: se comprueba que el
       # documento versionado conserva todas sus anclas (secciones, R1-R15,
@@ -197,13 +207,20 @@ jobs:
           set -o pipefail
           cargo run -p xtask -- gen-types --check 2>&1 | tee ci-logs/18-gen-types.log
 
-      # Los `uses:` no se pueden redirigir con `tee`; su log queda en la vista del paso.
+      # cargo-deny-action es una ACCIÓN DE CONTENEDOR y GitHub no la soporta en
+      # windows-latest ("Container action is only supported on Linux", exit 127). Se
+      # instala el binario y se ejecuta directamente, que además deja log propio.
+      - name: Instalar cargo-deny
+        if: always()
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+
       - name: Auditoría de dependencias y licencias (cargo-deny)
         if: always()
-        uses: EmbarkStudios/cargo-deny-action@v2
-        with:
-          command: check
-          arguments: --all-features
+        run: |
+          set -o pipefail
+          cargo deny check 2>&1 | tee ci-logs/20-cargo-deny.log
 
       # --- Aplicación -------------------------------------------------------
       - name: Build de la app Tauri (debug, sin instalador)
@@ -217,42 +234,54 @@ jobs:
       # Los logs quedan en el artefacto, pero para ver los errores hace falta abrirlos.
       # Este paso extracta las líneas de error de cada log y las emite como anotaciones:
       # así los fallos se leen en la propia página del run (y por API), sin descargar nada.
+      # GitHub limita a ~10 las anotaciones por paso, así que cada anotación lleva un
+      # BLOQUE de log (varias líneas unidas con %0A) en vez de una sola línea: así una
+      # ejecución muestra decenas de errores y no diez.
       - name: Anotar los errores de todos los logs
         if: always()
         run: |
-          # Este paso es de reporte: nunca debe hacer fallar la ejecución por culpa de su
-          # propio script (el runner arranca bash con -e y un grep sin coincidencias
-          # abortaría el paso, como pasó en la ejecución 50942080500).
+          # Este paso es de reporte: nunca debe hacer fallar la ejecución por su script
+          # (el runner lanza bash con -e y un grep sin coincidencias lo abortaría).
           set +e
           : > ci-logs/99-errores-resumen.log
-          for f in ci-logs/*.log; do
-            [ -f "$f" ] || continue
-            [ "$f" = "ci-logs/99-errores-resumen.log" ] && continue
-            base=$(basename "$f")
-            # Se quitan los códigos ANSI: ensucian el log y rompen la extracción.
-            clean="ci-logs/.limpio-$base"
-            sed 's/\x1b\[[0-9;]*[a-zA-Z]//g' "$f" > "$clean" 2>/dev/null || continue
-            # Primer bloque de error con 24 líneas de contexto: es lo que hace falta para
-            # entender un fallo de compilación (mensaje, ubicación y código citado).
-            primera=$(grep -anE '^error(\[E[0-9]+\])?:' "$clean" | head -1 | cut -d: -f1 || true)
-            if [ -n "$primera" ]; then
-              fin=$((primera + 24))
-              sed -n "${primera},${fin}p" "$clean" | sed "s|^|$base |" >> ci-logs/99-errores-resumen.log
+
+          emitir_bloque() {
+            f="$1"; max="$2"
+            [ -f "$f" ] || return 0
+            label=$(basename "$f")
+            if [ "$label" = "diag-check.log" ]; then
+              # Ya viene en formato compacto: se manda entero (hasta $max líneas).
+              cuerpo=$(sed -n "1,${max}p" "$f" | sed 's/\r$//' | sed 's/%/%25/g' \
+                | awk '{printf "%s%%0A", $0}' | sed 's/%0A$//')
+              [ -n "$cuerpo" ] && echo "::error title=${label}::${cuerpo}"
+              return 0
             fi
-            # Y todas las líneas sueltas de error (una por fallo, sin repetir el bloque).
-            grep -anE '^error(\[E[0-9]+\])?:|^panicked at|^Error: |^ERR_PNPM' "$clean" \
-              | head -12 | cut -d: -f2- | sed "s|^|$base |" >> ci-logs/99-errores-resumen.log || true
+            primera=$(grep -anE '^error(\[E[0-9]+\])?:' "$f" | head -1 | cut -d: -f1 || true)
+            [ -n "$primera" ] || return 0
+            fin=$((primera + max - 1))
+            cuerpo=$(sed -n "${primera},${fin}p" "$f" | sed 's/\r$//' | sed 's/%/%25/g' \
+              | awk '{printf "%s%%0A", $0}' | sed 's/%0A$//')
+            {
+              echo "=== ${label} ==="
+              sed -n "${primera},${fin}p" "$f" | sed 's/\r$//'
+            } >> ci-logs/99-errores-resumen.log
+            echo "::error title=${label}::${cuerpo}"
+          }
+
+          emitir_bloque ci-logs/diag-check.log 130
+          for f in ci-logs/08-check-evo-core.log \
+                   ci-logs/09-check-evo-signal.log \
+                   ci-logs/10-check-evo-protocols.log \
+                   ci-logs/11-check-evo-registry.log \
+                   ci-logs/12-clippy.log \
+                   ci-logs/13-rust-tests.log \
+                   ci-logs/17-check-no-testkit.log \
+                   ci-logs/18-gen-types.log; do
+            emitir_bloque "$f" 40
           done
+
           echo "--- resumen de errores ---"
           cat ci-logs/99-errores-resumen.log
-          n=0
-          while IFS= read -r line; do
-            line=$(printf '%s' "$line" | tr -d '\r' | sed 's/%/%25/g')
-            echo "::error title=resumen-ci::${line}"
-            n=$((n+1))
-            if [ "$n" -ge 40 ]; then break; fi
-          done < ci-logs/99-errores-resumen.log
-          echo "errores anotados: $n"
 
       # Se sube siempre, incluso con la ejecución en rojo: es justo cuando hace falta.
       - name: Subir logs de todos los pasos
@@ -275,3 +304,49 @@ jobs:
             echo "--- Tamaño de cada log ---"
             ls -l ci-logs || true
           } | tee -a ci-logs/20-resumen.log
+
+  # T1: el formato no se discute en una revisión, se aplica. Este job SOLO corre en push a
+  # arena/**, es el único con permiso de escritura y evita bucles de dos formas:
+  # (a) su commit lleva `[skip ci]`, que hace que GitHub no lance workflows para ese push;
+  # (b) el propio job se salta si el último commit ya lo generó él.
+  # `cargo fmt --check` sigue existiendo en `verify` y es el que decide el verde.
+  format-fix:
+    name: Formato automático (cargo fmt)
+    if: >-
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/heads/arena/') &&
+      !contains(github.event.head_commit.message, '[skip ci]')
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout de la rama
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Toolchain de Rust (rustfmt)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: cargo fmt --all
+        shell: bash
+        run: cargo fmt --all
+
+      - name: Commit y push si hay algo que formatear
+        shell: bash
+        run: |
+          set -e
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "Nada que formatear: el árbol ya está limpio."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "style: cargo fmt [skip ci]"
+          git push origin "HEAD:${GITHUB_REF#refs/heads/}"
