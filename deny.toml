@@ -43,7 +43,9 @@ confidence-threshold = 0.8
 exceptions = []
 
 [bans]
-version = 2
+# Sin `version`: en cargo-deny 0.22 la clave `version` solo existe en [advisories] y
+# [licenses]; en [bans] y [sources] se rechaza como «unexpected key» y la auditoría
+# entera falla sin comprobar nada.
 multiple-versions = "warn"
 wildcards = "deny"
 # Prohibiciones explícitas del stack (§7). Si aparece alguno, CI falla.
@@ -56,7 +58,7 @@ skip = []
 skip-tree = []
 
 [sources]
-version = 2
+# Igual que en [bans]: `version` no es una clave válida aquí en cargo-deny 0.22.
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
