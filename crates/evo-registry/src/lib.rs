@@ -392,7 +392,11 @@ impl Registry {
         let Some(entry) = self.find(vid, pid) else {
             return Resolution::Unknown { vid, pid };
         };
-        if !entry.supports_connection(connection) {
+        // §4: en la v1 el Bluetooth se IDENTIFICA pero no se lee, aunque la entrada lo
+        // declare en `connection` (los formatos de reporte difieren y el soporte es
+        // posterior). Sin esta comprobación, un mando con el canal declarado resolvía como
+        // legible por Bluetooth.
+        if !connection.is_supported_in_v1() || !entry.supports_connection(connection) {
             return Resolution::KnownButUnsupportedChannel(entry);
         }
         if !entry.status.allows_reading() {
