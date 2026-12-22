@@ -220,7 +220,9 @@ fn descriptor(path: &str, pretty: bool) -> Result<()> {
 
 fn read_report_descriptor(path: &str) -> Result<(&'static str, Vec<u8>)> {
     evo_hal::report_descriptor(path)
-        .map(|bytes| ("HidP_GetReportDescriptor", bytes))
+        // Trazabilidad del spike S1: la fuente real es la copia del descriptor que
+        // Windows guarda en el registro del dispositivo, no `hid.dll`.
+        .map(|bytes| ("registro de Windows: Device Parameters\\Report Descriptor", bytes))
         .map_err(|error| anyhow::anyhow!("{error}"))
 }
 
