@@ -244,11 +244,20 @@ jobs:
         # paquete `ui`, que es quien declara `@tauri-apps/cli`.
         run: |
           set -o pipefail
-          export PATH="$GITHUB_WORKSPACE/apps/desktop/ui/node_modules/.bin:$GITHUB_WORKSPACE/node_modules/.bin:$PATH"
-          command -v tauri > ci-logs/19-tauri-build.log 2>&1 || true
+          # `$GITHUB_WORKSPACE` llega con barras invertidas de Windows y como prefijo de
+          # PATH no sirve; `$PWD` del bash del runner sí. El log se escribe con ruta
+          # relativa porque este paso cambia de directorio.
+          repo="$PWD"
+          log="$repo/ci-logs/19-tauri-build.log"
+          : > "$log"
+          export PATH="$repo/apps/desktop/ui/node_modules/.bin:$repo/node_modules/.bin:$PATH"
+          if ! command -v tauri >> "$log" 2>&1; then
+            echo "tauri no está en PATH; contenido de los .bin:" >> "$log"
+            ls -1 "$repo/apps/desktop/ui/node_modules/.bin" "$repo/node_modules/.bin" >> "$log" 2>&1 || true
+            exit 1
+          fi
           cd apps/desktop/src-tauri
-          tauri build --debug --no-bundle 2>&1 \
-            | tee -a "$GITHUB_WORKSPACE/ci-logs/19-tauri-build.log"
+          tauri build --debug --no-bundle 2>&1 | tee -a "$log"
 
       # --- Resultado --------------------------------------------------------
       # Los logs quedan en el artefacto, pero para ver los errores hace falta abrirlos.
