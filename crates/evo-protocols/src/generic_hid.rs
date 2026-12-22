@@ -618,6 +618,10 @@ mod tests {
 
     /// Descriptor **sintético** (no capturado de hardware): un mando mínimo con cuatro
     /// botones de 1 bit, dos ejes de 8 bits y dos gatillos de 8 bits, Report ID 1.
+    ///
+    /// Los máximos lógicos de los gatillos (0..255) se declaran con el ítem de **2 bytes**
+    /// (`0x26, 0xFF, 0x00`): en HID 1.11 §6.2.2.7 el valor de Logical Maximum es
+    /// *con signo*, así que `0x25, 0xFF` significaría -1 y el rango dejaría de ser válido.
     fn synthetic_descriptor() -> Vec<u8> {
         vec![
             0x05, 0x01, // Usage Page (Generic Desktop)
@@ -647,7 +651,7 @@ mod tests {
             0x09, 0xC5, //   Usage (Brake)
             0x09, 0xC4, //   Usage (Accelerator)
             0x15, 0x00, //   Logical Minimum (0)
-            0x25, 0xFF, //   Logical Maximum (255)
+            0x26, 0xFF, 0x00, //   Logical Maximum (255): ítem de 2 bytes
             0x75, 0x08, //   Report Size (8)
             0x95, 0x02, //   Report Count (2)
             0x81, 0x02, //   Input (Data, Variable, Absolute)
