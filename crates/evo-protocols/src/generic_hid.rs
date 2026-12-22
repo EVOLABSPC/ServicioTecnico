@@ -275,12 +275,12 @@ impl Parser {
     }
 
     fn main_item(&mut self, tag: u8, data: &[u8]) -> Result<(), EvoError> {
-        match tag {
-            // Input
-            0x8 => self.push_input_fields(data),
-            // Output (0x9), Feature (0xB), Collection (0xA) y End Collection (0xC):
-            // no aportan campos de entrada.
-            _ => {},
+        // Input (0x8) aporta campos de entrada. Output (0x9), Feature (0xB),
+        // Collection (0xA) y End Collection (0xC) no aportan campos de lectura, pero
+        // igualmente cierran la lista de usos del ítem: el `clear` de abajo corre en
+        // ambos casos.
+        if tag == 0x8 {
+            self.push_input_fields(data)?;
         }
         self.usages.clear();
         self.usage_minimum = None;
